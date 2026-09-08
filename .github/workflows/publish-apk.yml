@@ -1,8 +1,6 @@
 name: Publish Gaurishankar APK
 
 on:
-  push:
-    branches: [ main ]
   workflow_dispatch:
 
 permissions:
@@ -35,7 +33,6 @@ jobs:
           import { chromium } from 'playwright';
           import fs from 'fs';
           import path from 'path';
-
           const share = process.env.SHARE_URL;
           const wanted = [
             'Gaurishankar-0.1.0-test-arm64.apk.part-00',
@@ -43,22 +40,13 @@ jobs:
             'Gaurishankar-0.1.0-test-arm64.apk.part-02.bin',
             'Gaurishankar-0.1.0-test-arm64.apk.part-03.bin'
           ];
-
           const browser = await chromium.launch({headless:true});
           const page = await browser.newPage({acceptDownloads:true});
           await page.goto(share, {waitUntil:'networkidle', timeout:120000});
           await page.waitForTimeout(2500);
-
-          console.log('PAGE TITLE:', await page.title());
-          console.log('PAGE TEXT:', (await page.locator('body').innerText()).slice(0,12000));
-
           fs.mkdirSync('parts', {recursive:true});
-
           for (const filename of wanted) {
-            console.log('Trying', filename);
             let downloaded = false;
-
-            // 1) Try any anchor whose href/download/text clearly refers to the file.
             const anchors = page.locator('a');
             const count = await anchors.count();
             for (let i=0; i<count && !downloaded; i++) {
@@ -74,51 +62,39 @@ jobs:
                   ]);
                   await download.saveAs(path.join('parts', filename));
                   downloaded = true;
-                  break;
-                } catch (e) {
-                  console.log('anchor click did not yield download', i, String(e));
-                }
+                } catch {}
               }
             }
-
-            if (downloaded) continue;
-
-            // 2) Find visible file-name text, walk up containers, click a nearby download control.
-            const nameLoc = page.getByText(filename, {exact:false}).first();
-            if (await nameLoc.count()) {
-              let node = nameLoc;
-              for (let level=0; level<6 && !downloaded; level++) {
-                const candidates = node.locator('a,button');
-                const n = await candidates.count();
-                for (let j=0; j<n && !downloaded; j++) {
-                  const c = candidates.nth(j);
-                  const label = (((await c.innerText().catch(()=>'')) || '') + ' ' + ((await c.getAttribute('aria-label')) || '') + ' ' + ((await c.getAttribute('title')) || '')).toLowerCase();
-                  if (label.includes('download') || label.includes('ダウンロード') || n === 1) {
-                    try {
-                      const [download] = await Promise.all([
-                        page.waitForEvent('download', {timeout:30000}),
-                        c.click()
-                      ]);
-                      await download.saveAs(path.join('parts', filename));
-                      downloaded = true;
-                    } catch (e) {
-                      console.log('container click failed', level, j, String(e));
+            if (!downloaded) {
+              const nameLoc = page.getByText(filename, {exact:false}).first();
+              if (await nameLoc.count()) {
+                let node = nameLoc;
+                for (let level=0; level<6 && !downloaded; level++) {
+                  const candidates = node.locator('a,button');
+                  const n = await candidates.count();
+                  for (let j=0; j<n && !downloaded; j++) {
+                    const c = candidates.nth(j);
+                    const label = (((await c.innerText().catch(()=>'')) || '') + ' ' + ((await c.getAttribute('aria-label')) || '') + ' ' + ((await c.getAttribute('title')) || '')).toLowerCase();
+                    if (label.includes('download') || label.includes('ダウンロード') || n === 1) {
+                      try {
+                        const [download] = await Promise.all([
+                          page.waitForEvent('download', {timeout:30000}),
+                          c.click()
+                        ]);
+                        await download.saveAs(path.join('parts', filename));
+                        downloaded = true;
+                      } catch {}
                     }
                   }
+                  node = node.locator('..');
                 }
-                node = node.locator('..');
               }
             }
-
-            if (!downloaded) {
-              throw new Error('Could not download ' + filename);
-            }
+            if (!downloaded) throw new Error('Could not download ' + filename);
           }
-
           await browser.close();
           EOF
           node download-parts.mjs
-          ls -lh parts/
 
       - name: Reassemble and verify exact APK
         run: |
