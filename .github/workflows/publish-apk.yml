@@ -1,0 +1,142 @@
+name: Publish Gaurishankar APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Playwright
+        run: |
+          npm init -y >/dev/null 2>&1
+          npm install playwright@1.55.0
+          npx playwright install --with-deps chromium
+
+      - name: Download APK parts from firestorage
+        env:
+          SHARE_URL: https://firestorage.ai/ja/f/NW2TQb-DLtfR
+        run: |
+          cat > download-parts.mjs <<'EOF'
+          import { chromium } from 'playwright';
+          import fs from 'fs';
+          import path from 'path';
+
+          const share = process.env.SHARE_URL;
+          const wanted = [
+            'Gaurishankar-0.1.0-test-arm64.apk.part-00',
+            'Gaurishankar-0.1.0-test-arm64.apk.part-01.bin',
+            'Gaurishankar-0.1.0-test-arm64.apk.part-02.bin',
+            'Gaurishankar-0.1.0-test-arm64.apk.part-03.bin'
+          ];
+
+          const browser = await chromium.launch({headless:true});
+          const page = await browser.newPage({acceptDownloads:true});
+          await page.goto(share, {waitUntil:'networkidle', timeout:120000});
+          await page.waitForTimeout(2500);
+
+          console.log('PAGE TITLE:', await page.title());
+          console.log('PAGE TEXT:', (await page.locator('body').innerText()).slice(0,12000));
+
+          fs.mkdirSync('parts', {recursive:true});
+
+          for (const filename of wanted) {
+            console.log('Trying', filename);
+            let downloaded = false;
+
+            // 1) Try any anchor whose href/download/text clearly refers to the file.
+            const anchors = page.locator('a');
+            const count = await anchors.count();
+            for (let i=0; i<count && !downloaded; i++) {
+              const a = anchors.nth(i);
+              const text = ((await a.innerText().catch(()=>'')) || '').trim();
+              const href = await a.getAttribute('href');
+              const dl = await a.getAttribute('download');
+              if ([text, href||'', dl||''].some(v => v.includes(filename))) {
+                try {
+                  const [download] = await Promise.all([
+                    page.waitForEvent('download', {timeout:30000}),
+                    a.click()
+                  ]);
+                  await download.saveAs(path.join('parts', filename));
+                  downloaded = true;
+                  break;
+                } catch (e) {
+                  console.log('anchor click did not yield download', i, String(e));
+                }
+              }
+            }
+
+            if (downloaded) continue;
+
+            // 2) Find visible file-name text, walk up containers, click a nearby download control.
+            const nameLoc = page.getByText(filename, {exact:false}).first();
+            if (await nameLoc.count()) {
+              let node = nameLoc;
+              for (let level=0; level<6 && !downloaded; level++) {
+                const candidates = node.locator('a,button');
+                const n = await candidates.count();
+                for (let j=0; j<n && !downloaded; j++) {
+                  const c = candidates.nth(j);
+                  const label = (((await c.innerText().catch(()=>'')) || '') + ' ' + ((await c.getAttribute('aria-label')) || '') + ' ' + ((await c.getAttribute('title')) || '')).toLowerCase();
+                  if (label.includes('download') || label.includes('ダウンロード') || n === 1) {
+                    try {
+                      const [download] = await Promise.all([
+                        page.waitForEvent('download', {timeout:30000}),
+                        c.click()
+                      ]);
+                      await download.saveAs(path.join('parts', filename));
+                      downloaded = true;
+                    } catch (e) {
+                      console.log('container click failed', level, j, String(e));
+                    }
+                  }
+                }
+                node = node.locator('..');
+              }
+            }
+
+            if (!downloaded) {
+              throw new Error('Could not download ' + filename);
+            }
+          }
+
+          await browser.close();
+          EOF
+          node download-parts.mjs
+          ls -lh parts/
+
+      - name: Reassemble and verify exact APK
+        run: |
+          cat \
+            parts/Gaurishankar-0.1.0-test-arm64.apk.part-00 \
+            parts/Gaurishankar-0.1.0-test-arm64.apk.part-01.bin \
+            parts/Gaurishankar-0.1.0-test-arm64.apk.part-02.bin \
+            parts/Gaurishankar-0.1.0-test-arm64.apk.part-03.bin \
+            > Gaurishankar-0.1.0-test-arm64.apk
+          test "$(stat -c%s Gaurishankar-0.1.0-test-arm64.apk)" = "169908947"
+          echo "341f6afb2a858c0b177a1e67d10a6b83eb85492771276d790e40538c307d9f9c  Gaurishankar-0.1.0-test-arm64.apk" | sha256sum -c -
+
+      - name: Publish GitHub Release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete v0.1.0-test --yes --cleanup-tag 2>/dev/null || true
+          gh release create v0.1.0-test \
+            Gaurishankar-0.1.0-test-arm64.apk \
+            --title "Gaurishankar Browser 0.1.0 Test" \
+            --notes "Signed arm64 test APK. Size: 169,908,947 bytes. SHA-256: 341f6afb2a858c0b177a1e67d10a6b83eb85492771276d790e40538c307d9f9c"
