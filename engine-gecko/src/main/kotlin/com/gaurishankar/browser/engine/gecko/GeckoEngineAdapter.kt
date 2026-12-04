@@ -1,6 +1,7 @@
 package com.gaurishankar.browser.engine.gecko
 
 import android.content.Context
+import android.os.Looper
 import com.gaurishankar.browser.kernel.BrowserEngine
 import com.gaurishankar.browser.kernel.BrowserRequest
 import com.gaurishankar.browser.kernel.EngineEvent
@@ -41,6 +42,7 @@ class GeckoEngineAdapter(
     private val attachedViews = linkedMapOf<String, GeckoView>()
 
     override fun createTab(privateMode: Boolean): EngineTab {
+        requireMainThread()
         val id = UUID.randomUUID().toString()
         val settings = GeckoSessionSettings.Builder()
             .usePrivateMode(privateMode)
@@ -54,19 +56,31 @@ class GeckoEngineAdapter(
     }
 
     override fun load(tabId: String, request: BrowserRequest) {
+        requireMainThread()
         require(request.url.isNotBlank()) { "Navigation URL must not be blank" }
         session(tabId).loadUri(request.url)
     }
 
     override fun setActive(tabId: String, active: Boolean) {
+        requireMainThread()
         session(tabId).setActive(active)
     }
 
     override fun setFocused(tabId: String, focused: Boolean) {
+        requireMainThread()
         session(tabId).setFocused(focused)
     }
 
+    override fun restoreState(tabId: String, serializedState: String): Boolean {
+        requireMainThread()
+        if (serializedState.isBlank()) return false
+        val state = GeckoSession.SessionState.fromString(serializedState) ?: return false
+        session(tabId).restoreState(state)
+        return true
+    }
+
     override fun close(tabId: String) {
+        requireMainThread()
         attachedViews.remove(tabId)?.let { view ->
             if (view.session != null) view.releaseSession()
         }
@@ -75,9 +89,21 @@ class GeckoEngineAdapter(
 
     /** UI binding remains Gecko-specific but is isolated here rather than leaking through kernel. */
     fun attach(tabId: String, view: GeckoView) {
+        requireMainThread()
         val target = session(tabId)
-        val previous = attachedViews.entries.firstOrNull { it.value === view }?.key
-        if (previous != null && previous != tabId && view.session != null) view.releaseSession()
+
+        attachedViews[tabId]?.takeIf { it !== view }?.let { oldView ->
+            if (oldView.session === target) oldView.releaseSession()
+        }
+
+        val previousTab = attachedViews.entries.firstOrNull { it.value === view && it.key != tabId }?.key
+        if (previousTab != null) {
+            attachedViews.remove(previousTab)
+            if (view.session != null) view.releaseSession()
+            sessions[previousTab]?.setFocused(false)
+            sessions[previousTab]?.setActive(false)
+        }
+
         attachedViews[tabId] = view
         if (view.session !== target) {
             if (view.session != null) view.releaseSession()
@@ -88,6 +114,7 @@ class GeckoEngineAdapter(
     }
 
     fun detach(tabId: String) {
+        requireMainThread()
         val view = attachedViews.remove(tabId) ?: return
         if (view.session === sessions[tabId]) view.releaseSession()
         sessions[tabId]?.setFocused(false)
@@ -95,6 +122,7 @@ class GeckoEngineAdapter(
     }
 
     fun destroy() {
+        requireMainThread()
         attachedViews.values.distinct().forEach { view -> if (view.session != null) runCatching { view.releaseSession() } }
         attachedViews.clear()
         sessions.values.forEach { session -> runCatching { session.close() } }
@@ -103,6 +131,10 @@ class GeckoEngineAdapter(
 
     private fun session(tabId: String): GeckoSession =
         sessions[tabId] ?: throw IllegalArgumentException("Unknown engine tab: $tabId")
+
+    private fun requireMainThread() {
+        check(Looper.myLooper() == Looper.getMainLooper()) { "Gecko engine adapter must be used from the Android main thread" }
+    }
 
     private fun configure(tabId: String, session: GeckoSession) {
         session.setNavigationDelegate(object : GeckoSession.NavigationDelegate {
