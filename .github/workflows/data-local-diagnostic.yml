@@ -1,0 +1,38 @@
+name: Diagnose data-local Room processing
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/data-local-diagnostic.yml']
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21.0.10'
+      - name: Install compile SDK
+        run: |
+          set -euo pipefail
+          source ci/toolchain.env
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$SDKMANAGER" ]]; then
+            SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager -perm -111 | sort | tail -n1)"
+          fi
+          test -x "$SDKMANAGER"
+          "$SDKMANAGER" "platforms;android-${ANDROID_PLATFORM}" "build-tools;${ANDROID_BUILD_TOOLS}" "platform-tools"
+      - name: Diagnose Room annotation processing only
+        run: |
+          bash ci/bootstrap-gradle.sh             --init-script ci/dependency-locks.init.gradle             --write-locks             --write-verification-metadata sha256             :data-local:kaptDebugKotlin             --stacktrace --info
+      - name: Assert no packaged Android artifacts
+        if: always()
+        run: |
+          ! find . -type f \( -name '*.apk' -o -name '*.aab' -o -name '*.apks' \) -print -quit | grep -q .
