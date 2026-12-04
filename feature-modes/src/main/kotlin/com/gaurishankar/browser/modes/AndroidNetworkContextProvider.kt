@@ -3,7 +3,6 @@ package com.gaurishankar.browser.modes
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
-import android.provider.Settings
 
 /** Reads Android network state only; it never probes the network. */
 class AndroidNetworkContextProvider(context: Context) {
@@ -23,11 +22,6 @@ class AndroidNetworkContextProvider(context: Context) {
         )
     }
 
-    private fun dataSaverEnabled(): Boolean {
-        val status = connectivity.restrictBackgroundStatus
-        if (status == ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED) return true
-        return runCatching {
-            Settings.Global.getInt(appContext.contentResolver, "data_saver_mode", 0) != 0
-        }.getOrDefault(false)
-    }
+    private fun dataSaverEnabled(): Boolean =
+        connectivity.restrictBackgroundStatus != ConnectivityManager.RESTRICT_BACKGROUND_STATUS_DISABLED
 }
