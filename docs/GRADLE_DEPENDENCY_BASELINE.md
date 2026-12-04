@@ -11,7 +11,7 @@ This baseline preserves the recovered Gradle/AGP pairing while correcting Kotlin
 
 The repository uses strict Gradle dependency locking for every project/configuration and Gradle dependency verification with SHA-256 metadata. Local recovered binaries under `app/libs` are separately pinned by `ci/recovered-dependencies.json` because Gradle verification metadata does not authenticate ordinary local file dependencies.
 
-`ci/resolve-dependency-graph.init.gradle` resolves dependency graphs for reviewed lock generation without forcing AGP secondary artifacts; real source compile/test tasks materialize artifact hashes for verification metadata. Source validation compiles modules and the app's debug source sets but intentionally does not invoke APK/AAB packaging or signing tasks.
+`ci/qualify-source-gradle.sh` is the authoritative dependency qualification path. It generates locks and SHA-256 verification metadata by executing the real debug/release source compilation, module unit tests, and app debug/release runtime dependency reports, then repeats the same graph under strict verification. Synthetic AGP metadata/instrumentation configurations are deliberately not used as lock roots because they are not standalone build graphs. Source validation intentionally does not invoke APK/AAB packaging or signing tasks.
 
 The APK workflow remains preserved at `.github/workflows-disabled/build-android.yml` and must stay disabled until an explicit APK build request.
 
