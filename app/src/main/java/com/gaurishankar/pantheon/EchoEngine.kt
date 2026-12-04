@@ -135,7 +135,11 @@ class EchoEngine(
             callback: SafeBrowsingResponse
         ) {
             coordinator.observeEchoFailure("Android Safe Browsing flagged threat type $threatType")
-            callback.backToSafety(true)
+            if (android.os.Build.VERSION.SDK_INT >= 27) {
+                callback.backToSafety(true)
+            } else {
+                view.stopLoading()
+            }
         }
     }
 

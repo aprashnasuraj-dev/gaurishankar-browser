@@ -92,7 +92,7 @@ tasks.register("verifyChecksum") {
 }
 
 dependencies {
-    // Runtime is intentionally local/offline: no AndroidX UI or lifecycle dependency.
+    // Runtime dependency versions are pinned and verified; no AndroidX UI dependency.
     implementation(project(":core-model"))
     implementation(project(":browser-kernel"))
     implementation(project(":engine-gecko"))
@@ -101,7 +101,8 @@ dependencies {
     implementation(project(":data-local"))
     implementation(project(":security"))
     implementation(project(":webext-core"))
-    implementation(files("libs/kotlinx-coroutines-core-jvm-1.6.4.jar"))
+    // Room already resolves coroutines 1.8.1. A second vendored version causes duplicate classes.
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.1")
     implementation(files("libs/snakeyaml-engine-2.3.jar"))
 
     testImplementation(files("libs/junit-4.13.2.jar"))

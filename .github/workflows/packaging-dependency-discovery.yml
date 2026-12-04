@@ -15,7 +15,7 @@ jobs:
     timeout-minutes: 45
     env:
       PYTHONDONTWRITEBYTECODE: '1'
-      REVIEWED_SOURCE: c09e2b6f0d820696ddc748225966ce8914871bc4
+      REVIEWED_SOURCE: ${{ github.sha }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -41,6 +41,10 @@ jobs:
           test -x "$SDKMANAGER"
           yes | "$SDKMANAGER" --licenses >/dev/null || true
           "$SDKMANAGER" "platforms;android-${ANDROID_PLATFORM}" "build-tools;${ANDROID_BUILD_TOOLS}" "platform-tools"
+      - name: Regenerate complete source graph before packaging discovery
+        run: |
+          set -euo pipefail
+          bash ci/qualify-source-gradle.sh generate
       - name: Generate provisional metadata for real debug packaging task graph
         id: generate
         run: |
