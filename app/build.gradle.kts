@@ -95,13 +95,13 @@ dependencies {
     // Runtime is intentionally local/offline: no AndroidX UI or lifecycle dependency.
     implementation(project(":core-model"))
     implementation(project(":browser-kernel"))
+    implementation(project(":engine-gecko"))
     implementation(project(":feature-hud"))
     implementation(project(":feature-modes"))
     implementation(project(":data-local"))
     implementation(project(":security"))
     implementation(project(":webext-core"))
     implementation(files("libs/kotlinx-coroutines-core-jvm-1.6.4.jar"))
-    if (!echoOnlyBuild) implementation(files("libs/geckoview-ceno-146.0.20251217121356.aar"))
     implementation(files("libs/snakeyaml-engine-2.3.jar"))
 
     testImplementation(files("libs/junit-4.13.2.jar"))
