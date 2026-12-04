@@ -1,4 +1,5 @@
 name: Qualify Gradle dependency graph without packaging
+# retry: strict-lock-policy
 on:
   push:
     branches: [main]
