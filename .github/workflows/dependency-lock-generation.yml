@@ -1,0 +1,73 @@
+name: Generate locked Gradle dependency state
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/dependency-lock-generation.yml']
+permissions:
+  contents: write
+jobs:
+  lock-and-compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21.0.10'
+      - name: Install compile SDK only
+        run: |
+          set -euo pipefail
+          source ci/toolchain.env
+          sdkmanager "platforms;android-${ANDROID_PLATFORM}" "build-tools;${ANDROID_BUILD_TOOLS}" "platform-tools"
+      - name: Generate locks and verification metadata
+        run: |
+          set -euo pipefail
+          bash ci/bootstrap-gradle.sh             --init-script ci/resolve-dependency-graph.init.gradle             --write-locks             --write-verification-metadata sha256             resolveAllDependencyGraphs
+      - name: Verify locked graph strictly
+        run: |
+          set -euo pipefail
+          bash ci/bootstrap-gradle.sh             --init-script ci/dependency-locks.init.gradle             --init-script ci/resolve-dependency-graph.init.gradle             --dependency-verification=strict             resolveAllDependencyGraphs
+      - name: Compile and test source without packaging
+        run: |
+          set -euo pipefail
+          bash ci/bootstrap-gradle.sh             --init-script ci/dependency-locks.init.gradle             --dependency-verification=strict             :core-model:compileKotlin             :browser-kernel:test             :engine-gecko:compileDebugKotlin             :feature-hud:testDebugUnitTest             :feature-modes:testDebugUnitTest             :data-local:testDebugUnitTest             :security:testDebugUnitTest             :webext-core:testDebugUnitTest             :feature-notes:compileKotlin             :feature-offline:compileKotlin             :feature-privacy:compileKotlin             :feature-identity:compileKotlin             :feature-downloads:compileKotlin             :feature-permissions:compileKotlin             :feature-bookmarks:compileKotlin             :feature-pdf:compileKotlin             :feature-screenshot:compileKotlin             :feature-ocr:compileKotlin             :feature-spaces:compileKotlin             :feature-accessibility:compileKotlin             :feature-utility:compileKotlin             :feature-ai-readonly:compileKotlin             :test-site-suite:compileKotlin             :app:compileDebugKotlin             :app:compileDebugJavaWithJavac
+      - name: Preflight and no-package proof
+        run: |
+          set -euo pipefail
+          python3 ci/preflight.py
+          if find . -type f \( -name '*.apk' -o -name '*.aab' -o -name '*.apks' \) -path '*/build/*' -print -quit | grep -q .; then
+            echo 'Unexpected packaged Android artifact.' >&2
+            exit 1
+          fi
+          echo 'No APK/AAB/APKS output produced.'
+          echo '41edf74062a7945b743cff3066a3c28fc69001ff0b5f19a64b4ec055c77ef3f1  .github/workflows-disabled/build-android.yml' | sha256sum -c -
+      - name: Dependency reports
+        run: |
+          mkdir -p dependency-reports
+          bash ci/bootstrap-gradle.sh --init-script ci/dependency-locks.init.gradle --dependency-verification=strict :app:dependencies --configuration debugRuntimeClasspath > dependency-reports/app-debug-runtime.txt
+          bash ci/bootstrap-gradle.sh --init-script ci/dependency-locks.init.gradle --dependency-verification=strict :data-local:dependencies --configuration debugRuntimeClasspath > dependency-reports/data-local-debug-runtime.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dependency-graph-${{ github.sha }}-${{ github.run_attempt }}
+          path: dependency-reports/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Commit generated dependency state
+        run: |
+          set -euo pipefail
+          rm -rf dependency-reports
+          find . -type d -name __pycache__ -prune -exec rm -rf {} + || true
+          find . -type f -name '*.pyc' -delete || true
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add 'gradle/verification-metadata.xml' '**/gradle.lockfile' 'data-local/schemas' || true
+          git status --short
+          git diff --cached --quiet && { echo 'No dependency state changes generated' >&2; exit 1; }
+          git commit -m 'Lock verified Gradle dependency graph'
+          git push origin HEAD:main
