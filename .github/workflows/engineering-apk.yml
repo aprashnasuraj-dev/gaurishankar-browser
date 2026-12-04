@@ -50,7 +50,14 @@ jobs:
           echo "GRADLE_USER_HOME=$(mktemp -d "$RUNNER_TEMP/gradle-home.XXXXXX")" >> "$GITHUB_ENV"
           echo "GRADLE_DOWNLOAD_CACHE=$(mktemp -d "$RUNNER_TEMP/gradle-dist.XXXXXX")" >> "$GITHUB_ENV"
           source ci/toolchain.env
-          sdkmanager "platforms;android-${ANDROID_PLATFORM}" "build-tools;${ANDROID_BUILD_TOOLS}" "platform-tools"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$SDKMANAGER" ]]; then
+            SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager -perm -111 | sort | tail -n1)"
+          fi
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" "platforms;android-${ANDROID_PLATFORM}" "build-tools;${ANDROID_BUILD_TOOLS}" "platform-tools"
       - name: Strict source qualification
         run: |
           set -euo pipefail
@@ -90,7 +97,14 @@ jobs:
           echo "GRADLE_USER_HOME=$(mktemp -d "$RUNNER_TEMP/gradle-home.XXXXXX")" >> "$GITHUB_ENV"
           echo "GRADLE_DOWNLOAD_CACHE=$(mktemp -d "$RUNNER_TEMP/gradle-dist.XXXXXX")" >> "$GITHUB_ENV"
           source ci/toolchain.env
-          sdkmanager "platforms;android-${ANDROID_PLATFORM}" "build-tools;${ANDROID_BUILD_TOOLS}" "platform-tools"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$SDKMANAGER" ]]; then
+            SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager -perm -111 | sort | tail -n1)"
+          fi
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" "platforms;android-${ANDROID_PLATFORM}" "build-tools;${ANDROID_BUILD_TOOLS}" "platform-tools"
       - name: Build and inspect engineering debug APK
         run: |
           set -euo pipefail
