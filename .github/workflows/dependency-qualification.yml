@@ -30,11 +30,11 @@ jobs:
           test -x "$SDKMANAGER"
           yes | "$SDKMANAGER" --licenses >/dev/null || true
           "$SDKMANAGER" "platforms;android-${ANDROID_PLATFORM}" "build-tools;${ANDROID_BUILD_TOOLS}" "platform-tools"
-      - name: Preflight
-        run: python3 ci/preflight.py
       - name: Generate complete dependency locks and SHA-256 verification metadata
         run: |
           bash ci/bootstrap-gradle.sh             --init-script ci/dependency-locks.init.gradle             --init-script ci/resolve-dependency-graph.init.gradle             --write-locks             --write-verification-metadata sha256             resolveAllDependencyGraphs
+      - name: Preflight generated dependency state
+        run: python3 ci/preflight.py
       - name: Re-resolve graph in strict verification mode
         run: |
           bash ci/bootstrap-gradle.sh             --init-script ci/dependency-locks.init.gradle             --init-script ci/resolve-dependency-graph.init.gradle             --dependency-verification=strict             resolveAllDependencyGraphs
