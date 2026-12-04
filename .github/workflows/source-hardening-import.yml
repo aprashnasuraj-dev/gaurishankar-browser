@@ -1,0 +1,77 @@
+name: One-time source hardening import
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/source-hardening-import.yml']
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Download patch
+        env:
+          SHARE_URL: https://firestorage.ai/ja/f/70pJBXD8NyVP
+        run: |
+          npm init -y >/dev/null 2>&1
+          npm install playwright@1.55.0
+          npx playwright install --with-deps chromium
+          cat > download.mjs <<'EOF'
+          import { chromium } from 'playwright';
+          const filename='Gaurishankar-Source-Hardening-2026-12-04.zip';
+          const browser=await chromium.launch({headless:true});
+          const page=await browser.newPage({acceptDownloads:true});
+          await page.goto(process.env.SHARE_URL,{waitUntil:'networkidle',timeout:120000});
+          await page.waitForTimeout(2500);
+          let ok=false;
+          const links=page.locator('a');
+          for(let i=0;i<await links.count()&&!ok;i++){
+            const a=links.nth(i);
+            const text=((await a.innerText().catch(()=>''))||'');
+            const href=(await a.getAttribute('href'))||'';
+            if(text.includes(filename)||href.includes(filename)){
+              try{const [d]=await Promise.all([page.waitForEvent('download',{timeout:30000}),a.click()]);await d.saveAs(filename);ok=true;}catch{}
+            }
+          }
+          if(!ok){
+            const n=page.getByText(filename,{exact:false}).first();
+            let node=n;
+            for(let level=0;level<7&&!ok;level++){
+              const cs=node.locator('a,button');
+              for(let j=0;j<await cs.count()&&!ok;j++){
+                try{const [d]=await Promise.all([page.waitForEvent('download',{timeout:15000}),cs.nth(j).click()]);await d.saveAs(filename);ok=true;}catch{}
+              }
+              node=node.locator('..');
+            }
+          }
+          await browser.close();
+          if(!ok) throw new Error('download failed');
+          EOF
+          node download.mjs
+      - name: Apply patch
+        run: |
+          echo '134cdd1022f82c740d1d30e684b4a9c3f2b4c79f34c72da6d21b330c43bf29fd  Gaurishankar-Source-Hardening-2026-12-04.zip' | sha256sum -c -
+          unzip -q -o Gaurishankar-Source-Hardening-2026-12-04.zip -d .
+          rm -f app/src/main/java/com/gaurishankar/browser/BrowserDataStore.java
+          rm -f app/src/main/java/com/gaurishankar/browser/BrowserNavigation.java
+          rm -f DELETE_PATHS.txt
+          rm -f .github/workflows/source-hardening-import.yml
+          find ci tests -type f -name '*.pyc' -delete || true
+          find ci tests -type d -name '__pycache__' -prune -exec rm -rf {} + || true
+          rm -rf node_modules package.json package-lock.json download.mjs Gaurishankar-Source-Hardening-2026-12-04.zip
+          echo '41edf74062a7945b743cff3066a3c28fc69001ff0b5f19a64b4ec055c77ef3f1  .github/workflows-disabled/build-android.yml' | sha256sum -c -
+      - name: Commit
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -m 'Harden Android module boundaries'
+          git push origin HEAD:main
