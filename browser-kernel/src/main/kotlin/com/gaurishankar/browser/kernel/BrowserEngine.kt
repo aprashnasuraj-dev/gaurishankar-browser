@@ -33,6 +33,8 @@ interface BrowserEngine {
     fun load(tabId: String, request: BrowserRequest)
     fun setActive(tabId: String, active: Boolean)
     fun setFocused(tabId: String, focused: Boolean)
+    /** Restore an opaque engine state previously emitted through EngineEvent.SessionStateChanged. */
+    fun restoreState(tabId: String, serializedState: String): Boolean
     fun close(tabId: String)
 }
 
