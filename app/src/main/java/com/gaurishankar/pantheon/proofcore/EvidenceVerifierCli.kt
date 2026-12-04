@@ -1,6 +1,6 @@
 package com.gaurishankar.pantheon.proofcore
 
-import java.nio.file.Path
+import java.nio.file.Paths
 import kotlin.system.exitProcess
 
 fun main(args: Array<String>) {
@@ -8,7 +8,7 @@ fun main(args: Array<String>) {
         System.err.println("Usage: pantheon-evidence-verifier <bundle.zip>")
         exitProcess(2)
     }
-    val result = EvidenceVerifier.verify(Path.of(args[0]))
+    val result = EvidenceVerifier.verify(Paths.get(args[0]))
     println(
         "valid=${result.valid} events=${result.verifiedEvents} " +
             "chain=${result.chainValid} signature=${result.signatureValid} " +
