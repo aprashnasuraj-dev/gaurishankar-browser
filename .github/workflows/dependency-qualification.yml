@@ -54,14 +54,15 @@ jobs:
         run: |
           set -euo pipefail
           test -s gradle/verification-metadata.xml
+          test -s data-local/schemas/com.gaurishankar.browser.data.GaurishankarDatabase/1.json
           find . -name gradle.lockfile -type f -print | sort
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add gradle/verification-metadata.xml
+          git add gradle/verification-metadata.xml data-local/schemas
           find . -name gradle.lockfile -type f -print0 | xargs -0 git add
           git add data-local/schemas 2>/dev/null || true
           git diff --cached --check
-          git commit -m 'Lock and verify Gradle dependency graph'
+          git commit -m 'Lock Gradle graph and Room schema'
           git push origin HEAD:main
 
 # resolver-scope-fix
