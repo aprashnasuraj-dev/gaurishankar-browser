@@ -53,6 +53,13 @@ class ArchitectureBoundaryTests(unittest.TestCase):
                     violations.append(f"{path.relative_to(ROOT)}: {bad}")
         self.assertEqual([], violations)
 
+    def test_gecko_dependency_is_owned_by_engine_module(self):
+        app_build = (ROOT / "app/build.gradle.kts").read_text(encoding="utf-8")
+        engine_build = (ROOT / "engine-gecko/build.gradle.kts").read_text(encoding="utf-8")
+        self.assertIn('project(":engine-gecko")', app_build)
+        self.assertNotIn("geckoview-ceno-", app_build)
+        self.assertIn("geckoview-ceno-", engine_build)
+
     def test_removed_legacy_app_shortcuts_do_not_return(self):
         for relative in (
             "app/src/main/java/com/gaurishankar/browser/BrowserDataStore.java",
