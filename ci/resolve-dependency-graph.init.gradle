@@ -1,0 +1,20 @@
+// One-time/reviewed dependency graph resolver. It never invokes assemble, package, bundle or signing tasks.
+gradle.projectsEvaluated {
+    rootProject.tasks.register("resolveAllDependencyGraphs") {
+        group = "verification"
+        description = "Resolve every resolvable configuration so dependency locks and verification metadata are complete."
+        doLast {
+            allprojects.sort { a, b -> a.path <=> b.path }.each { project ->
+                project.configurations.findAll { it.canBeResolved }.sort { a, b -> a.name <=> b.name }.each { configuration ->
+                    println("RESOLVE ${project.path}:${configuration.name}")
+                    try {
+                        configuration.incoming.resolutionResult.allDependencies.size()
+                        configuration.files.size()
+                    } catch (Throwable error) {
+                        throw new GradleException("Failed resolving ${project.path}:${configuration.name}", error)
+                    }
+                }
+            }
+        }
+    }
+}

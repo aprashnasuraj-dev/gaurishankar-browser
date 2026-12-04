@@ -1,7 +1,12 @@
 .gradle/
 **/build/
+**/__pycache__/
+*.py[cod]
 release-output/*
 !release-output/.gitkeep
 *.jks
 *.keystore
 local.properties
+.idea/
+*.iml
+.DS_Store

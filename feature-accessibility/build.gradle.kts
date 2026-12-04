@@ -1,1 +1,7 @@
-plugins { id("org.jetbrains.kotlin.jvm") }
+plugins { kotlin("jvm") }
+
+kotlin { jvmToolchain(17) }
+
+dependencies {
+    implementation(project(":core-model"))
+}

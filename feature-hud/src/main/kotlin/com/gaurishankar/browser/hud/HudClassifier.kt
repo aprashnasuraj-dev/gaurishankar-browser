@@ -1,10 +1,11 @@
 package com.gaurishankar.browser.hud
 
-/**
- * Dependency-light HUD classifier reconstructed from the September 2026
- * Gaurishankar Browser blueprint. Signal acquisition remains outside this JVM
- * module; Android/Gecko adapters must convert observed signals into HudSignals.
- */
+import com.gaurishankar.browser.model.Confidence
+import com.gaurishankar.browser.model.HudAction
+import com.gaurishankar.browser.model.HudState
+import com.gaurishankar.browser.model.LoadStage
+import com.gaurishankar.browser.model.SlowCause
+
 data class HudSignals(
     val navigationMs: Long,
     val ttfbMs: Long? = null,
@@ -15,15 +16,14 @@ data class HudSignals(
     val retryBurst: Int = 0,
     val observedBytes: Long? = null,
     val originRttMs: Long? = null,
+    val linkEstimateKbps: Int? = null,
 )
-
-enum class SlowCause { NETWORK, SERVER, PAGE_OR_DEVICE, UNKNOWN }
-enum class Confidence { LOW, MEDIUM, HIGH }
 
 data class SlowCauseResult(
     val cause: SlowCause,
     val confidence: Confidence,
     val reason: String,
+    val suggestedAction: HudAction,
 )
 
 object HudClassifier {
@@ -32,14 +32,29 @@ object HudClassifier {
         val serverShare = signals.ttfbMs?.div(total.toDouble())
         return when {
             signals.offline || signals.retryBurst >= 3 ->
-                SlowCauseResult(SlowCause.NETWORK, Confidence.HIGH, "retries/offline")
+                SlowCauseResult(SlowCause.NETWORK, Confidence.HIGH, "retries/offline", HudAction.RETRY)
             serverShare != null && serverShare > 0.60 ->
-                SlowCauseResult(SlowCause.SERVER, Confidence.MEDIUM, "TTFB dominates")
+                SlowCauseResult(SlowCause.SERVER, Confidence.MEDIUM, "TTFB dominates", HudAction.NONE)
             signals.longTaskMs > 1_000 && signals.transferDone ->
-                SlowCauseResult(SlowCause.PAGE_OR_DEVICE, Confidence.MEDIUM, "main-thread work after transfer")
+                SlowCauseResult(SlowCause.PAGE_OR_DEVICE, Confidence.MEDIUM, "main-thread work after transfer", HudAction.SWITCH_TEXT)
             signals.observedRateKbps != null && signals.observedRateKbps < 250 ->
-                SlowCauseResult(SlowCause.NETWORK, Confidence.MEDIUM, "low observed transfer")
-            else -> SlowCauseResult(SlowCause.UNKNOWN, Confidence.LOW, "insufficient evidence")
+                SlowCauseResult(SlowCause.NETWORK, Confidence.MEDIUM, "low observed transfer", HudAction.SWITCH_LITE)
+            else -> SlowCauseResult(SlowCause.UNKNOWN, Confidence.LOW, "insufficient evidence", HudAction.NONE)
         }
+    }
+
+    fun toState(signals: HudSignals, stage: LoadStage): HudState {
+        val result = classify(signals)
+        return HudState(
+            stage = stage,
+            observedBytes = signals.observedBytes,
+            observedRateKbps = signals.observedRateKbps,
+            originRttMs = signals.originRttMs,
+            serverWaitMs = signals.ttfbMs,
+            linkEstimateKbps = signals.linkEstimateKbps,
+            cause = result.cause,
+            confidence = result.confidence,
+            suggestedAction = result.suggestedAction,
+        )
     }
 }

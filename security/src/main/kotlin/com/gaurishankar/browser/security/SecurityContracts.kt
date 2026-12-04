@@ -1,6 +1,6 @@
 package com.gaurishankar.browser.security
 
-/** No custom cipher implementations live here; Android adapters must use Keystore-backed authenticated encryption. */
+/** No custom cipher implementations live here; Android adapters use Keystore-backed authenticated encryption. */
 enum class DataSensitivity { PUBLIC, USER_CONTENT, SENSITIVE }
 
 data class RetentionPolicy(
@@ -33,7 +33,10 @@ interface AuthenticatedEncryption {
 }
 
 object RedactionPolicy {
-    private val credentialKeys = setOf("authorization", "cookie", "set-cookie", "password", "passwd", "token", "access_token", "refresh_token")
+    private val credentialKeys = setOf(
+        "authorization", "proxy-authorization", "cookie", "set-cookie", "password", "passwd",
+        "token", "access_token", "refresh_token", "client_secret", "otp", "one_time_password"
+    )
 
     fun shouldRedact(fieldName: String): Boolean = fieldName.trim().lowercase() in credentialKeys
 

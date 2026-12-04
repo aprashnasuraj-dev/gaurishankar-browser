@@ -2,8 +2,10 @@ pluginManagement {
     resolutionStrategy {
         eachPlugin {
             when (requested.id.id) {
-                "com.android.application" -> useModule("com.android.tools.build:gradle:${requested.version}")
-                "org.jetbrains.kotlin.android" -> useModule("org.jetbrains.kotlin:kotlin-gradle-plugin:${requested.version}")
+                "com.android.application", "com.android.library" ->
+                    useModule("com.android.tools.build:gradle:${requested.version}")
+                "org.jetbrains.kotlin.android", "org.jetbrains.kotlin.jvm", "org.jetbrains.kotlin.kapt" ->
+                    useModule("org.jetbrains.kotlin:kotlin-gradle-plugin:${requested.version}")
             }
         }
     }
@@ -34,4 +36,11 @@ dependencyResolutionManagement {
 
 rootProject.name = "GaurishankarPantheon"
 include(":app")
-include(":core-model", ":browser-kernel", ":engine-gecko", ":feature-hud", ":feature-modes", ":feature-notes", ":feature-offline", ":feature-privacy", ":feature-identity", ":feature-downloads", ":feature-permissions", ":feature-spaces", ":feature-accessibility", ":feature-ai-readonly", ":data-local", ":security", ":webext-core", ":test-site-suite")
+include(
+    ":core-model", ":browser-kernel", ":engine-gecko",
+    ":feature-hud", ":feature-modes", ":feature-notes", ":feature-offline",
+    ":feature-privacy", ":feature-identity", ":feature-downloads", ":feature-permissions",
+    ":feature-bookmarks", ":feature-pdf", ":feature-screenshot", ":feature-ocr",
+    ":feature-spaces", ":feature-accessibility", ":feature-utility", ":feature-ai-readonly",
+    ":data-local", ":security", ":webext-core", ":test-site-suite"
+)
