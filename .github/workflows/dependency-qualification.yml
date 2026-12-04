@@ -18,7 +18,6 @@ jobs:
     timeout-minutes: 45
     env:
       PYTHONDONTWRITEBYTECODE: '1'
-      GRADLE_USER_HOME: ${{ runner.temp }}/gaurishankar-gradle
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -28,6 +27,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '21.0.10'
+      - name: Isolate Gradle user home
+        run: echo "GRADLE_USER_HOME=$RUNNER_TEMP/gaurishankar-gradle" >> "$GITHUB_ENV"
       - name: Install compile SDK
         run: |
           set -euo pipefail
