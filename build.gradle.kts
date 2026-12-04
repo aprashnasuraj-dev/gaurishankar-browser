@@ -1,3 +1,4 @@
+import org.gradle.api.artifacts.ExternalModuleDependency
 import org.gradle.api.artifacts.dsl.LockMode
 
 plugins {
@@ -13,9 +14,26 @@ allprojects {
         lockAllConfigurations()
         lockMode.set(LockMode.STRICT)
     }
+
+    // Gradle 8.13 does not allow failOnDynamicVersions() together with dependency
+    // locking. Enforce the same source-policy intent before resolution instead.
     configurations.configureEach {
-        resolutionStrategy {
-            failOnChangingVersions()
+        withDependencies {
+            filterIsInstance<ExternalModuleDependency>().forEach { dependency ->
+                val version = dependency.version.orEmpty()
+                check(
+                    version.isBlank() ||
+                        (!version.contains("+") &&
+                            !version.startsWith("latest.", ignoreCase = true) &&
+                            !version.startsWith("[") &&
+                            !version.startsWith("("))
+                ) {
+                    "Dynamic dependency versions are forbidden: ${dependency.group}:${dependency.name}:$version"
+                }
+                check(!dependency.isChanging) {
+                    "Changing dependencies are forbidden: ${dependency.group}:${dependency.name}:$version"
+                }
+            }
         }
     }
 }
