@@ -15,7 +15,6 @@ allprojects {
     }
     configurations.configureEach {
         resolutionStrategy {
-            failOnDynamicVersions()
             failOnChangingVersions()
         }
     }
