@@ -1,4 +1,4 @@
-name: Diagnose data-local Room processing
+name: Validate data-local Room KSP processing
 on:
   push:
     branches: [main]
@@ -29,9 +29,9 @@ jobs:
           fi
           test -x "$SDKMANAGER"
           "$SDKMANAGER" "platforms;android-${ANDROID_PLATFORM}" "build-tools;${ANDROID_BUILD_TOOLS}" "platform-tools"
-      - name: Diagnose Room annotation processing only
+      - name: Validate Room KSP processing only
         run: |
-          bash ci/bootstrap-gradle.sh             --init-script ci/dependency-locks.init.gradle             --write-locks             --write-verification-metadata sha256             :data-local:kaptDebugKotlin             --stacktrace --info
+          bash ci/bootstrap-gradle.sh             --init-script ci/dependency-locks.init.gradle             --write-locks             --write-verification-metadata sha256             :data-local:kspDebugKotlin             --stacktrace --info
       - name: Assert no packaged Android artifacts
         if: always()
         run: |
