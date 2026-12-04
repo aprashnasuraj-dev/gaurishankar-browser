@@ -2,10 +2,6 @@ name: Engineering APK (strict, non-production)
 on:
   push:
     branches: ['engineering/5.2.0-m0']
-    paths:
-      - 'gradle/verification-metadata.xml'
-      - '**/gradle.lockfile'
-      - 'data-local/schemas/**'
   workflow_dispatch:
 
 permissions:
