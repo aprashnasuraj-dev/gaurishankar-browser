@@ -11,7 +11,7 @@ The five modules now present in this tree are **reconstructed implementation con
 - `security`: Keystore/authenticated-encryption interfaces, retention policy, and conservative redaction rules; no custom cipher.
 - `webext-core`: versioned untrusted-message envelopes and native-side validation bounds.
 
-Android-specific Room, Keystore, Gecko timing adapters, and UI implementations remain separate later work. Module names alone must not be treated as proof those full features are complete.
+This paragraph describes the September recovery boundary. The December hardening work below adds new Android implementations without changing the fact that they are reconstructed engineering rather than recovered September source. Module names alone must not be treated as proof full product features are complete.
 
 ## December 2026 source-hardening pass
 
@@ -19,8 +19,8 @@ The five reconstructed modules were advanced from contract-only placeholders int
 
 - `feature-hud`: passive Android connectivity/TrafficStats sampling plus conservative classification.
 - `feature-modes`: Android network context and deterministic policy resolution.
-- `data-local`: Room entities/DAOs/repositories plus an atomic app-owned encrypted asset store.
-- `security`: Android Keystore AES-GCM key management/encryption.
-- `webext-core`: strict typed JSON validation for untrusted WebExtension messages.
+- `data-local`: Room entities/DAOs/repositories, authenticated-encrypted evidence-note payloads, private-tab persistence exclusion, and an atomic app-owned encrypted asset store.
+- `security`: Android Keystore AES-GCM key management/encryption plus conservative credential-field redaction.
+- `webext-core`: strict typed JSON validation for untrusted WebExtension messages with bounded identities, exact numeric conversion, and field allowlists.
 
 This is new engineering derived from the preserved blueprint, **not recovered September byte-for-byte source**. The legacy Pantheon shell remains preserved for later incremental migration and device validation.
