@@ -21,19 +21,12 @@ sealed interface ValidationResult {
 
 internal fun Number.toExactLongOrNull(): Long? = when (this) {
     is Byte, is Short, is Int, is Long -> toLong()
-    is Float -> {
-        val value = toDouble()
-        if (value.isFinite() && value >= Long.MIN_VALUE.toDouble() && value <= Long.MAX_VALUE.toDouble()) {
-            val long = value.toLong()
-            long.takeIf { long.toDouble() == value }
-        } else null
-    }
-    is Double -> {
-        if (isFinite() && this >= Long.MIN_VALUE.toDouble() && this <= Long.MAX_VALUE.toDouble()) {
-            val long = toLong()
-            long.takeIf { long.toDouble() == this }
-        } else null
-    }
+    is Float -> if (isFinite()) {
+        runCatching { BigDecimal.valueOf(toDouble()).longValueExact() }.getOrNull()
+    } else null
+    is Double -> if (isFinite()) {
+        runCatching { BigDecimal.valueOf(this).longValueExact() }.getOrNull()
+    } else null
     is BigInteger -> runCatching { longValueExact() }.getOrNull()
     is BigDecimal -> runCatching { longValueExact() }.getOrNull()
     else -> null
