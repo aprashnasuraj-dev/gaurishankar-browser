@@ -9,7 +9,6 @@ import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Upsert
-import com.gaurishankar.browser.model.AnchorStatus
 import com.gaurishankar.browser.model.AutoplayPolicy
 import com.gaurishankar.browser.model.EvidenceNote
 import com.gaurishankar.browser.model.LoadMode
@@ -18,7 +17,9 @@ import com.gaurishankar.browser.model.SitePolicy
 import com.gaurishankar.browser.model.SnapshotPolicy
 import com.gaurishankar.browser.model.TabKind
 import com.gaurishankar.browser.model.TabState
-import org.json.JSONArray
+import com.gaurishankar.browser.security.AuthenticatedEncryption
+import com.gaurishankar.browser.security.EncryptedPayload
+import com.gaurishankar.browser.security.KeyProvider
 import org.json.JSONObject
 
 @Entity(tableName = "tabs")
@@ -49,21 +50,11 @@ data class SitePolicyEntity(
 @Entity(tableName = "evidence_notes")
 data class EvidenceNoteEntity(
     @PrimaryKey val id: String,
-    val canonicalUrl: String,
-    val pageTitle: String?,
     val accessedAtEpochMs: Long,
-    val exactQuote: String?,
-    val prefix: String?,
-    val suffix: String?,
-    val textFragment: String?,
-    val selector: String?,
-    val body: String,
-    val tagsJson: String,
-    val snapshotId: String?,
-    val voiceTranscript: String?,
-    val anchorStatus: String,
-    val spaceId: String?,
-    val schemaVersion: Int,
+    val algorithm: String,
+    val keyAlias: String,
+    val nonce: ByteArray,
+    val ciphertext: ByteArray,
 )
 
 @Dao
@@ -127,11 +118,71 @@ class RoomSitePolicyRepository(private val database: GaurishankarDatabase) {
     fun delete(origin: String): Boolean = database.sitePolicyDao().deleteByOrigin(origin) > 0
 }
 
-class RoomEvidenceNoteRepository(private val database: GaurishankarDatabase) {
-    fun list(): List<EvidenceNote> = database.evidenceNoteDao().list().map(EvidenceNoteEntity::toModel)
-    fun get(id: String): EvidenceNote? = database.evidenceNoteDao().get(id)?.toModel()
-    fun put(note: EvidenceNote) = database.evidenceNoteDao().upsert(note.toEntity())
+/**
+ * Evidence-note user content is authenticated-encrypted before it reaches Room.
+ * The primary key and access timestamp remain queryable so callers can address and order records.
+ */
+class RoomEvidenceNoteRepository(
+    private val database: GaurishankarDatabase,
+    private val keyProvider: KeyProvider,
+    private val encryption: AuthenticatedEncryption,
+) {
+    private val noteKeyAlias: String by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        keyProvider.getOrCreateKeyAlias(NOTE_KEY_PURPOSE)
+    }
+
+    fun list(): List<EvidenceNote> = database.evidenceNoteDao().list().map(::decrypt)
+    fun get(id: String): EvidenceNote? = database.evidenceNoteDao().get(id)?.let(::decrypt)
+
+    fun put(note: EvidenceNote) {
+        val encoded = EvidenceNoteCodec.encode(note)
+        val payload = encryption.encrypt(noteKeyAlias, encoded, noteAad(note.id))
+        require(payload.keyAlias == noteKeyAlias) { "Evidence-note encryption used an unexpected key" }
+        require(payload.nonce.size in 12..32) { "Invalid evidence-note nonce" }
+        require(payload.ciphertext.size in MIN_CIPHERTEXT_BYTES..MAX_CIPHERTEXT_BYTES) {
+            "Encrypted evidence note exceeds storage bounds"
+        }
+        database.evidenceNoteDao().upsert(
+            EvidenceNoteEntity(
+                id = note.id,
+                accessedAtEpochMs = note.accessedAtEpochMs,
+                algorithm = payload.algorithm,
+                keyAlias = payload.keyAlias,
+                nonce = payload.nonce.copyOf(),
+                ciphertext = payload.ciphertext.copyOf(),
+            )
+        )
+    }
+
     fun delete(id: String): Boolean = database.evidenceNoteDao().deleteById(id) > 0
+
+    private fun decrypt(entity: EvidenceNoteEntity): EvidenceNote {
+        require(entity.keyAlias == noteKeyAlias) { "Unexpected evidence-note key alias" }
+        require(entity.algorithm.length in 1..MAX_ALGORITHM_CHARS) { "Invalid evidence-note algorithm metadata" }
+        require(entity.nonce.size in 12..32) { "Invalid evidence-note nonce" }
+        require(entity.ciphertext.size in MIN_CIPHERTEXT_BYTES..MAX_CIPHERTEXT_BYTES) {
+            "Encrypted evidence note exceeds storage bounds"
+        }
+        val cleartext = encryption.decrypt(
+            EncryptedPayload(
+                algorithm = entity.algorithm,
+                keyAlias = entity.keyAlias,
+                nonce = entity.nonce.copyOf(),
+                ciphertext = entity.ciphertext.copyOf(),
+                associatedData = noteAad(entity.id),
+            )
+        )
+        return EvidenceNoteCodec.decode(cleartext, entity.id)
+    }
+
+    private fun noteAad(id: String): ByteArray = "evidence-note-v1:$id".toByteArray(Charsets.UTF_8)
+
+    companion object {
+        private const val NOTE_KEY_PURPOSE = "evidence-notes-v1"
+        private const val MIN_CIPHERTEXT_BYTES = 16
+        private const val MAX_CIPHERTEXT_BYTES = 16 * 1024 * 1024 + 16
+        private const val MAX_ALGORITHM_CHARS = 128
+    }
 }
 
 private fun TabState.toEntity(position: Int) = TabEntity(
@@ -158,7 +209,9 @@ private fun SitePolicy.toEntity() = SitePolicyEntity(
     autoplayPolicy = autoplayPolicy.name,
     trackerException = trackerException,
     snapshotPolicy = snapshotPolicy.name,
-    permissionsJson = JSONObject().also { json -> permissionDecisions.forEach { (key, value) -> json.put(key, value.name) } }.toString(),
+    permissionsJson = JSONObject().also { json ->
+        permissionDecisions.forEach { (key, value) -> json.put(key, value.name) }
+    }.toString(),
 )
 
 private fun SitePolicyEntity.toModel(): SitePolicy {
@@ -177,37 +230,6 @@ private fun SitePolicyEntity.toModel(): SitePolicy {
         trackerException = trackerException,
         snapshotPolicy = enumOr(SnapshotPolicy.ALLOW, snapshotPolicy),
         permissionDecisions = decisions,
-    )
-}
-
-private fun EvidenceNote.toEntity() = EvidenceNoteEntity(
-    id, canonicalUrl, pageTitle, accessedAtEpochMs, exactQuote, prefix, suffix, textFragment,
-    selector, body, JSONArray(tags.toList()).toString(), snapshotId, voiceTranscript,
-    anchorStatus.name, spaceId, schemaVersion,
-)
-
-private fun EvidenceNoteEntity.toModel(): EvidenceNote {
-    val tags = linkedSetOf<String>()
-    runCatching { JSONArray(tagsJson) }.getOrNull()?.let { array ->
-        for (index in 0 until array.length()) array.optString(index).takeIf(String::isNotBlank)?.let(tags::add)
-    }
-    return EvidenceNote(
-        id = id,
-        canonicalUrl = canonicalUrl,
-        pageTitle = pageTitle,
-        accessedAtEpochMs = accessedAtEpochMs,
-        exactQuote = exactQuote,
-        prefix = prefix,
-        suffix = suffix,
-        textFragment = textFragment,
-        selector = selector,
-        body = body,
-        tags = tags,
-        snapshotId = snapshotId,
-        voiceTranscript = voiceTranscript,
-        anchorStatus = enumOr(AnchorStatus.UNRESOLVED, anchorStatus),
-        spaceId = spaceId,
-        schemaVersion = schemaVersion.coerceAtLeast(1),
     )
 }
 
