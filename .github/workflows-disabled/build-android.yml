@@ -1,0 +1,201 @@
+name: Build Android from source
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        description: Build debug APK, unsigned candidates, or protected signed APK
+        default: debug
+        options: [debug, release, signed]
+      cache_seed:
+        type: choice
+        description: Start from an isolated cold Gradle cache or restore CI cache
+        default: cold
+        options: [cold, cached]
+permissions:
+  contents: read
+concurrency:
+  group: android-${{ github.ref }}-${{ inputs.mode || 'debug' }}
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '21.0.10'
+      - name: Validate source and build infrastructure
+        run: |
+          python3 -m unittest discover -s tests -v
+          python3 ci/preflight.py
+      - name: Install pinned SDK components
+        shell: bash
+        run: |
+          source ci/toolchain.env
+          sdkmanager "platforms;android-${ANDROID_PLATFORM}" "build-tools;${ANDROID_BUILD_TOOLS}" "platform-tools"
+      - name: Isolate caches for a cold qualification run
+        if: github.event_name == 'workflow_dispatch' && inputs.cache_seed == 'cold'
+        run: |
+          echo "GRADLE_USER_HOME=$(mktemp -d "$RUNNER_TEMP/gradle-home.XXXXXX")" >> "$GITHUB_ENV"
+          echo "GRADLE_DOWNLOAD_CACHE=$(mktemp -d "$RUNNER_TEMP/gradle-dist.XXXXXX")" >> "$GITHUB_ENV"
+      - name: Restore Gradle download and dependency cache
+        if: github.event_name != 'workflow_dispatch' || inputs.cache_seed == 'cached'
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.cache/gaurishankar
+            ~/.gradle/caches/modules-2
+          key: android-v1-${{ runner.os }}-${{ hashFiles('ci/toolchain.env', '**/*.gradle.kts', 'gradle/verification-metadata.xml', '**/gradle.lockfile', 'ci/recovered-dependencies.json') }}
+      - name: Compile and verify APKs
+        env:
+          BUILD_MODE: ${{ inputs.mode || 'debug' }}
+        run: |
+          if [[ "$BUILD_MODE" == signed ]]; then BUILD_MODE=release; fi
+          bash ci/build-apk.sh "$BUILD_MODE"
+      - name: Repeat compilation using cached dependencies (offline)
+        env:
+          BUILD_MODE: ${{ inputs.mode || 'debug' }}
+          BUILD_CACHE_MODE: warm-offline
+        run: |
+          if [[ "$BUILD_MODE" == signed ]]; then BUILD_MODE=release; fi
+          cp build-deliverables/SHA256SUMS.txt "$RUNNER_TEMP/first-build-checksums.txt"
+          bash ci/build-apk.sh "$BUILD_MODE"
+          cp "$RUNNER_TEMP/first-build-checksums.txt" build-deliverables/first-build-checksums.txt
+          # Byte-identical output is recorded, not assumed (debug signing and ZIP metadata may differ).
+          if cmp -s build-deliverables/first-build-checksums.txt build-deliverables/SHA256SUMS.txt; then echo identical; else echo different; fi > build-deliverables/repeat-build-comparison.txt
+      - name: Upload verified artifacts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: gaurishankar-${{ inputs.mode || 'debug' }}-${{ github.sha }}-${{ github.run_attempt }}
+          path: build-deliverables/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload test and lint reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: validation-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            **/build/reports/**
+            **/build/test-results/**
+            build-deliverables/*-native.json
+          if-no-files-found: ignore
+          retention-days: 30
+  sign:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.mode == 'signed'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: android-production
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '21.0.10'
+      - name: Install pinned build tools
+        run: |
+          source ci/toolchain.env
+          sdkmanager "build-tools;${ANDROID_BUILD_TOOLS}"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: gaurishankar-signed-${{ github.sha }}-${{ github.run_attempt }}
+          path: unsigned-input
+      - name: Sign and verify production APK candidate
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_SIGNER_SHA256: ${{ vars.ANDROID_SIGNER_SHA256 }}
+        run: bash ci/sign-apk.sh unsigned-input signed-output
+      - name: Sign and verify AAB upload candidate
+        env:
+          ANDROID_UPLOAD_KEYSTORE_B64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_B64 }}
+          ANDROID_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          ANDROID_UPLOAD_STORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_STORE_PASSWORD }}
+          ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+          ANDROID_UPLOAD_SIGNER_SHA256: ${{ vars.ANDROID_UPLOAD_SIGNER_SHA256 }}
+        run: bash ci/sign-bundle.sh unsigned-input signed-output
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: gaurishankar-unqualified-signed-${{ github.sha }}-${{ github.run_attempt }}
+          path: signed-output/
+          if-no-files-found: error
+          retention-days: 30
+
+  runtime:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.mode == 'signed'
+    needs: sign
+    strategy:
+      fail-fast: false
+      matrix:
+        page_size: [4096, 16384]
+    runs-on: [self-hosted, gaurishankar-android, 'android-${{ matrix.page_size }}']
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: gaurishankar-unqualified-signed-${{ github.sha }}-${{ github.run_attempt }}
+          path: candidate
+      - name: Run exact signed candidate on dedicated device
+        env:
+          EXPECTED_PAGE_SIZE: ${{ matrix.page_size }}
+          ALLOW_RELEASE_RUNTIME: 'yes'
+        run: |
+          test "$(cat candidate/source-commit.txt)" = "$GITHUB_SHA"
+          (cd candidate && sha256sum --strict -c SHA256SUMS.txt)
+          # ANDROID_SERIAL, DEDICATED_TEST_DEVICE and SDK paths are runner-local configuration.
+          bash ci/qualify-runtime.sh candidate/release.apk runtime-report
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: runtime-${{ matrix.page_size }}-${{ github.sha }}-${{ github.run_attempt }}
+          path: runtime-report/
+          if-no-files-found: error
+          retention-days: 30
+  smoke-gate:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.mode == 'signed'
+    needs: [sign, runtime]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: gaurishankar-unqualified-signed-${{ github.sha }}-${{ github.run_attempt }}
+          path: candidate
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: runtime-4096-${{ github.sha }}-${{ github.run_attempt }}
+          path: runtime/4096
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: runtime-16384-${{ github.sha }}-${{ github.run_attempt }}
+          path: runtime/16384
+      - name: Require both matching runtime reports
+        run: |
+          test "$(cat candidate/source-commit.txt)" = "$GITHUB_SHA"
+          (cd candidate && sha256sum --strict -c SHA256SUMS.txt)
+          python3 ci/release-evidence.py candidate/release.apk runtime "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" candidate/runtime-smoke-gate.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: gaurishankar-smoke-verified-candidate-${{ github.sha }}-${{ github.run_attempt }}
+          path: candidate/
+          if-no-files-found: error
+          retention-days: 30

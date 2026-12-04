@@ -1,0 +1,28 @@
+[PASS] ShieldEvent stable source/session/journey IDs 
+[PASS] ShieldEvent frame/document IDs 
+[PASS] ShieldEvent round/rules IDs 
+[PASS] ShieldEvent WebSocket metadata 
+[PASS] Android adapter forwards stable IDs 
+[PASS] Android adapter forwards round/rules IDs 
+[PASS] Coordinator recognizes 16 KiB endpoint classes 
+[PASS] Coordinator default capture remains 4 KiB 
+[PASS] Provider adapters are versioned 
+[PASS] Evidence normalizer binds stable IDs 
+[PASS] Coverage map exposes complete/partial/missing/duplicate 
+[PASS] Evidence loss counters are explicit 
+[PASS] Content bridge creates stable IDs 
+[PASS] Content bridge reports capture loss 
+[PASS] Content bridge uses distinct event IDs 
+[PASS] Probe uses selective 16 KiB recognized capture 
+[PASS] Probe avoids truncated JSON false-invalid verdict 
+[PASS] Probe extracts round/rules from truncated prefixes 
+[PASS] Probe captures WebSocket direction/opcode/length/hash 
+[PASS] Probe SHA-256 hashes WebSocket frames 
+[PASS] Background captures websocket request metadata 
+[PASS] Background bounds pending requests 
+[PASS] Background reports evidence loss 
+[PASS] No global mixed-content override 
+[PASS] Capture JS fixture exists 
+[PASS] Capture core fixture exists 
+[PASS] Echo observes WebSocket frames with bounded binary metadata 
+TOTAL 27/27

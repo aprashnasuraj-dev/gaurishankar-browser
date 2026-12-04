@@ -1,0 +1,21 @@
+[PASS] Navigation automatically enters Shield coordinator 
+[PASS] Origin change resets bounded journey analysis 
+[PASS] Journey reset recreates root state 
+[PASS] No manual Shield/provider URL registration setting 
+[PASS] Only neutral safety URL remains configurable 
+[PASS] Prime text prefix bounded to 256 
+[PASS] Prime hashing bounded to 64 KiB 
+[PASS] Prime frame rate bounded 
+[PASS] Echo text prefix bounded to 256 
+[PASS] Echo hashing bounded to 64 KiB 
+[PASS] Echo frame rate bounded 
+[PASS] Central sanitizer handles every WebSocket frame 
+[PASS] Sensitive frames withhold payload hash 
+[PASS] Binary frames retain no body 
+[PASS] Root state exposes bounded WebSocket health 
+[PASS] Coordinator records sanitized frame health 
+[PASS] HUD displays WebSocket health 
+[PASS] Diagnostics displays WebSocket capture health 
+[PASS] Prime capture fixture exists 
+[PASS] Echo capture fixture exists and is aggregate-gated 
+TOTAL 20/20

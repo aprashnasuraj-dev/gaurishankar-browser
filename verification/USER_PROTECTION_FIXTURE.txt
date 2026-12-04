@@ -1,0 +1,1 @@
+USER_PROTECTION PASS loss=11.0 coolOffUntil=903000 session=SESSION_LIMIT

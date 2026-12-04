@@ -1,0 +1,609 @@
+{
+  "passed": true,
+  "passed_count": 119,
+  "total_count": 119,
+  "memory_budget": {
+    "Prime four-core": 778240,
+    "Echo bounded clones": 393216,
+    "Beacon touch/network": 32768,
+    "Channels/state/log staging": 524288,
+    "Headroom": 327680
+  },
+  "checks": [
+    {
+      "name": "Pantheon dynamic revision identity",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "legacy heavy dependencies absent",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "no app-defined service",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "only launcher exported",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Prime activity isolated",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "source manifest declares exactly two normal permissions",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "forbidden Gecko permissions explicitly removed",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Hydra shell renders before engine",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Browser XML has no GeckoView element",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "BrowserActivity has zero Gecko imports",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "ShieldRouter has zero Gecko class dependency",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Browser engine contract is Gecko-free",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Prime source isolated under src/prime",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Echo-only Gradle switch exists",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Gecko dependency conditional",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "exactly one GeckoRuntime.create",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "no GeckoRuntime.getDefault recovery",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "runtime exact-once states",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "runtime has no same-process shutdown retry",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "router keeps weak engine reference",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "router orders Prime Echo Beacon",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "router never retries Prime in-process",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Prime retry restarts isolated process",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Prime extension deadline 650ms",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Prime failure routes through host",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Echo uses WebViewClient",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Echo uses WebChromeClient",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Echo client has required page overrides",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Echo Chrome progress override present",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Echo JS bridge is explicit and bounded",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Echo response clone bounded to 4096",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Echo DOM observer scans only mutations",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Echo fetch returns original response",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Echo XHR observes without replacing",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Echo records request structures",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Echo records resource latency",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Echo detects redirect bursts",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Echo fingerprint observation present",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Echo generic outcome observation present",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Beacon queries own UID traffic only",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Beacon requires no usage-stats permission",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Beacon reads battery without sensor permission",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Beacon touch analysis bounded",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Beacon periodic sampler uses delay not sleep",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Basic main-process browser runs Echo and Beacon",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Splash automatically routes native Prime death to Echo",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "HUD displays Prime Echo Beacon",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "BYPASSED state removed",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "no Safe Mode model remains",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "serialized analysis dispatcher",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "serialized I/O dispatcher",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "priority-aware bounded event ingress",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "module breaker threshold three",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "module breaker catches Exception not fatal VM errors",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "journey reset uses ssoKey",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Shiva canvas utility present",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Prime canvas noise journey-stable",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Prime WebGL persona present",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Ganesha uses EWMA plus 50-sample median MAD",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Ganesha anomaly threshold median plus 3MAD",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Ganesha request maps bounded to 64",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Krishna 16-entry LRU and 5/10/15",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Krishna bounded 512 CRC and 4096 SHA",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Krishna schema hashing runs on I/O worker",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Echo schema LRU bounded to 16",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Arjuna Prime buffer 100",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Arjuna severe-loss label observational",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Echo outcomes never presented as RTP",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Confidence aggregates Echo and Beacon",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "low-confidence reset leaves browser untouched",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Evidence epochs rotate at 300 seconds",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "rotating log capped at 1MB",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "zero artificial timing delay",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "zero SensorManager use",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "zero in-place browser response truncation behavior",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "zero request cancellation",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "zero response filtering or cache overwrite",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "WebExtension required permissions",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "WebExtension document-start all frames",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Prime probe body bounded 4096",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Prime probe DOM observer bounded",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "original Prime fetch response returned",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "SnakeYAML Engine 2.3 bundled",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "SnakeYAML Engine Load class present",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Gecko LoaderOptions adapter present",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "java.beans absent",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "arm64-only ABI configured",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "remote Gecko debugging disabled",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Pantheon seven-module source set present",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Indra provider fingerprinting bounded",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Surya uses serialized IO worker",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Surya schema clone capped at 4096",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Chandra uses 50-sample median MAD",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Chandra never injects timing delay",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Lakshmi uses bounded 100-entry arrays",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Lakshmi does not modify RTP",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Pantheon Krishna uses bounded symbol history",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Pantheon Krishna keeps adjacency metadata separate from near-miss claims",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Parvati exposes atomic immutable snapshot",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Parvati notifier queue bounded to ten",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Parvati low confidence resets analysis only",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Pantheon reset router uses weak reference",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Pantheon bridge deeply connected to coordinator",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Pantheon bridge separates raw responses from completed financial rounds",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "HUD overlay is non-intercepting",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "HUD samples exactly once per second",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "HUD failures disable HUD not browser",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Floating notifier uses bounded concurrent queue",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Floating notifier uses ViewPropertyAnimator",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Notifier overlay is non-intercepting",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Pantheon manifest has no BODY_SENSORS",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Pantheon contains no GeckoRuntime shutdown",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Pantheon package identity applied",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Pantheon rich browser controls present",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Foundation BrowserEngine contract retained",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Foundation EchoEngine retains 4KB clone cap",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Foundation runtime holder exact-once retained",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "No new Android permissions beyond network pair",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Hydra retained analysis budget below 2MiB",
+      "passed": true,
+      "detail": "2056192"
+    }
+  ]
+}

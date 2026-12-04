@@ -1,0 +1,27 @@
+[PASS] Session time limit configurable
+[PASS] Loss limit configurable
+[PASS] Cool-off duration and neutral URL configurable
+[PASS] Loss is computed from total bet minus total win
+[PASS] User-risk warning explicitly avoids operator allegation
+[PASS] Manual Pause action closes game
+[PASS] Cool-off blocks game navigation but allows neutral page
+[PASS] Session and loss warnings are one-shot
+[PASS] Plain-language timing warning avoids causal overclaim
+[PASS] Settlement warning recommends stop and export
+[PASS] SharedPreferences settings refresh into running policy
+[PASS] Coordinator evaluates protection only on classifier-approved completed facts
+[PASS] Coordinator exposes Pause and navigation gate
+[PASS] Prime browser enforces cool-off navigation
+[PASS] Echo browser enforces cool-off navigation
+[PASS] Prime closes game to neutral page on protection action
+[PASS] Echo closes game to neutral page on protection action
+[PASS] Every protection dialog offers evidence or diagnostics
+[PASS] On-device diagnostics activity exists
+[PASS] Diagnostics edits protection limits without requiring Shield site registration
+[PASS] Incident export includes diagnostics Shield ProofCore and user protection
+[PASS] Incident export excludes raw credentials by contract
+[PASS] Incident export I/O is isolated from Shield worker
+[PASS] Share-sheet uses scoped FileProvider
+[PASS] No extra dangerous permission introduced
+[PASS] Loss-limit fixture verifies actual close and neutral navigation
+TOTAL 26/26

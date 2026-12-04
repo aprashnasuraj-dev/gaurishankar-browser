@@ -1,0 +1,25 @@
+PASS | One active HUD manager | 3
+PASS | Legacy HudRenderer never instantiated | 1
+PASS | HUD root remains non-intercepting
+PASS | HUD header is the only interactive drag handle
+PASS | HUD bubble compact and expanded modes
+PASS | HUD is draggable with bounded coordinates
+PASS | HUD samples at one hertz
+PASS | HUD separates four user dimensions
+PASS | HUD displays all nine Shields
+PASS | HUD reports evidence loss and priority queues
+PASS | HUD does not label confidence as prediction
+PASS | HUD failures hide only HUD
+PASS | Activities use one coordinator-backed HUD
+PASS | Circuit registry covers every ShieldId
+PASS | Circuit threshold defaults to three
+PASS | Circuit catches Exception not Throwable
+PASS | Circuit bypass is fail-open
+PASS | Pantheon bridge guards each module
+PASS | Circuit failure is logged without browser control
+PASS | Coordinator exposes operational states
+PASS | No Shield failure closes browser
+PASS | Proof grade cannot reach P4 from HUD heuristics
+PASS | Capture loss forces P0 in root state
+PASS | User risk remains separate from integrity
+SUMMARY | 24/24 passed

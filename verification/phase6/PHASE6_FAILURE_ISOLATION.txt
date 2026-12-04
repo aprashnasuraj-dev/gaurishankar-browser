@@ -1,0 +1,1 @@
+PHASE6_FAILURE_ISOLATION PASS shields=9 callbacks=9 browserInteractive=true

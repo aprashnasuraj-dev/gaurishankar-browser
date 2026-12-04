@@ -1,0 +1,106 @@
+{
+  "passed": 20,
+  "total": 20,
+  "checks": [
+    {
+      "name": "Navigation automatically enters Shield coordinator",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Origin change resets bounded journey analysis",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Journey reset recreates root state",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "No manual Shield/provider URL registration setting",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Only neutral safety URL remains configurable",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Prime text prefix bounded to 256",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Prime hashing bounded to 64 KiB",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Prime frame rate bounded",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Echo text prefix bounded to 256",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Echo hashing bounded to 64 KiB",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Echo frame rate bounded",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Central sanitizer handles every WebSocket frame",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Sensitive frames withhold payload hash",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Binary frames retain no body",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Root state exposes bounded WebSocket health",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Coordinator records sanitized frame health",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "HUD displays WebSocket health",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Diagnostics displays WebSocket capture health",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Prime capture fixture exists",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Echo capture fixture exists and is aggregate-gated",
+      "passed": true,
+      "detail": ""
+    }
+  ]
+}

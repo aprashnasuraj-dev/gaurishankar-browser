@@ -1,0 +1,21 @@
+{
+  "manifest_version": 2,
+  "name": "Gaurishankar Shield",
+  "version": "5.1.0",
+  "description": "Bounded Shiva, Ganesha, Krishna and Arjuna observations for GeckoView.",
+  "browser_specific_settings": {
+    "gecko": { "id": "gaurishankar-shield@gaurishankar.local" }
+  },
+  "permissions": ["nativeMessaging", "webRequest", "webRequestBlocking", "<all_urls>"],
+  "background": {
+    "scripts": ["background.js"],
+    "persistent": true
+  },
+  "content_scripts": [{
+    "matches": ["<all_urls>"],
+    "js": ["content.js"],
+    "run_at": "document_start",
+    "all_frames": true
+  }],
+  "web_accessible_resources": ["probe.js"]
+}

@@ -1,0 +1,1 @@
+OPERATOR_EVASION PASS rotation=true financial=FINANCIAL drift=UP settlement=2 tv=0.300 lift=0.240

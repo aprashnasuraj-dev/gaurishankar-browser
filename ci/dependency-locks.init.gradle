@@ -1,0 +1,8 @@
+// CI requires reviewed lock state. Generate/review locks only in a trusted
+// source recovery checkout; do not auto-write them during qualification.
+gradle.beforeProject { p ->
+    p.dependencyLocking {
+        lockAllConfigurations()
+        lockMode = org.gradle.api.artifacts.dsl.LockMode.STRICT
+    }
+}

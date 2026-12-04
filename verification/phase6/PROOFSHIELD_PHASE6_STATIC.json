@@ -1,0 +1,127 @@
+{
+  "passed": true,
+  "passed_count": 24,
+  "total_count": 24,
+  "checks": [
+    {
+      "name": "One active HUD manager",
+      "passed": true,
+      "detail": "3"
+    },
+    {
+      "name": "Legacy HudRenderer never instantiated",
+      "passed": true,
+      "detail": "1"
+    },
+    {
+      "name": "HUD root remains non-intercepting",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "HUD header is the only interactive drag handle",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "HUD bubble compact and expanded modes",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "HUD is draggable with bounded coordinates",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "HUD samples at one hertz",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "HUD separates four user dimensions",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "HUD displays all nine Shields",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "HUD reports evidence loss and priority queues",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "HUD does not label confidence as prediction",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "HUD failures hide only HUD",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Activities use one coordinator-backed HUD",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Circuit registry covers every ShieldId",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Circuit threshold defaults to three",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Circuit catches Exception not Throwable",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Circuit bypass is fail-open",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Pantheon bridge guards each module",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Circuit failure is logged without browser control",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Coordinator exposes operational states",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "No Shield failure closes browser",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Proof grade cannot reach P4 from HUD heuristics",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Capture loss forces P0 in root state",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "User risk remains separate from integrity",
+      "passed": true,
+      "detail": ""
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+PROOFSHIELD_PHASE1_STATIC 17/19
+FAIL Critical queue never silently drops 
+FAIL Child session unopened rule preserved 

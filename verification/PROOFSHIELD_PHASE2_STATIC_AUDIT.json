@@ -1,0 +1,141 @@
+{
+  "passed": 27,
+  "total": 27,
+  "checks": [
+    {
+      "name": "ShieldEvent stable source/session/journey IDs",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "ShieldEvent frame/document IDs",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "ShieldEvent round/rules IDs",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "ShieldEvent WebSocket metadata",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Android adapter forwards stable IDs",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Android adapter forwards round/rules IDs",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Coordinator recognizes 16 KiB endpoint classes",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Coordinator default capture remains 4 KiB",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Provider adapters are versioned",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Evidence normalizer binds stable IDs",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Coverage map exposes complete/partial/missing/duplicate",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Evidence loss counters are explicit",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Content bridge creates stable IDs",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Content bridge reports capture loss",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Content bridge uses distinct event IDs",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Probe uses selective 16 KiB recognized capture",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Probe avoids truncated JSON false-invalid verdict",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Probe extracts round/rules from truncated prefixes",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Probe captures WebSocket direction/opcode/length/hash",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Probe SHA-256 hashes WebSocket frames",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Background captures websocket request metadata",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Background bounds pending requests",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Background reports evidence loss",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "No global mixed-content override",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Capture JS fixture exists",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Capture core fixture exists",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Echo observes WebSocket frames with bounded binary metadata",
+      "passed": true,
+      "detail": ""
+    }
+  ]
+}

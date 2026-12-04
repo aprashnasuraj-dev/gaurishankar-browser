@@ -1,0 +1,202 @@
+{
+  "passed": true,
+  "passed_count": 39,
+  "total_count": 39,
+  "checks": [
+    {
+      "name": "Production namespace",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Production application ID",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Revision version code 26",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Revision version name",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "SDK contract consistently aligned to min 26 and API 35",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Build Tools 35.0.0",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "arm64 only",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Release not minified",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Release resources not shrunk",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Legacy Gecko packaging retained",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Gecko AAR retained",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "extractNativeLibs true",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "One real SplashActivity launcher",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "No activity alias",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Only network permissions requested",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Cleartext globally disabled",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Final app label",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Gradle heap 2 GiB",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Gradle workers one",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Offline release build enforced",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Disk gate 2 GiB",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Unsigned Gradle APK required",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "zipalign precedes signing",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "APK v1 disabled",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "APK v2 and v3 enabled",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "No APK modification after signing",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Private signing inputs external",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Final artifact name exact",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "APK audit checks minimum 80 MiB",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "APK audit verifies ZIP and alignment",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "APK audit verifies v2/v3",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "APK audit verifies package identity",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "APK audit verifies one launcher/no alias",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "APK audit verifies resources.arsc mapping",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "APK audit verifies 11 arm64 libraries",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "APK audit verifies DEX integrity",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "APK audit rejects java.beans",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "APK audit enforces exactly two permissions",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "No direct APK patching in release pipeline",
+      "passed": true,
+      "detail": ""
+    }
+  ]
+}

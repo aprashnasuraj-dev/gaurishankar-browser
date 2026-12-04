@@ -1,0 +1,110 @@
+{
+  "passed": 26,
+  "total": 26,
+  "checks": [
+    {
+      "name": "Provider identity graph bounded",
+      "passed": true
+    },
+    {
+      "name": "Provider graph follows redirect lineage",
+      "passed": true
+    },
+    {
+      "name": "Provider graph correlates game/script/certificate evidence",
+      "passed": true
+    },
+    {
+      "name": "Endpoint rotation explicitly reported",
+      "passed": true
+    },
+    {
+      "name": "Semantic comparator ignores dynamic/cosmetic padding",
+      "passed": true
+    },
+    {
+      "name": "Semantic comparator classifies financial impact",
+      "passed": true
+    },
+    {
+      "name": "Semantic comparator classifies randomness impact",
+      "passed": true
+    },
+    {
+      "name": "Semantic flattening bounded",
+      "passed": true
+    },
+    {
+      "name": "Drift detector uses separate reference/recent windows",
+      "passed": true
+    },
+    {
+      "name": "Drift requires repeated breaches",
+      "passed": true
+    },
+    {
+      "name": "Drift combines z score and relative shift",
+      "passed": true
+    },
+    {
+      "name": "Settlement triangle checks UI/network edge",
+      "passed": true
+    },
+    {
+      "name": "Settlement triangle checks network/balance edge",
+      "passed": true
+    },
+    {
+      "name": "Settlement includes bet fees and bonus",
+      "passed": true
+    },
+    {
+      "name": "Distribution model is state conditioned",
+      "passed": true
+    },
+    {
+      "name": "Distribution model enforces minimum samples",
+      "passed": true
+    },
+    {
+      "name": "Distribution incompatibility requires TV and z",
+      "passed": true
+    },
+    {
+      "name": "Predictive tests require preregistered plan",
+      "passed": true
+    },
+    {
+      "name": "Predictions must precede commitment",
+      "passed": true
+    },
+    {
+      "name": "Predictive evaluation is held to explicit round window",
+      "passed": true
+    },
+    {
+      "name": "Predictive leakage requires sample and Brier lift",
+      "passed": true
+    },
+    {
+      "name": "Fixture covers endpoint rotation",
+      "passed": true
+    },
+    {
+      "name": "Fixture covers schema padding and payout change",
+      "passed": true
+    },
+    {
+      "name": "Fixture covers clean and gradual drift",
+      "passed": true
+    },
+    {
+      "name": "Fixture covers settlement and state-conditioned distribution",
+      "passed": true
+    },
+    {
+      "name": "Fixture covers predictive true and false positive cases",
+      "passed": true
+    }
+  ]
+}

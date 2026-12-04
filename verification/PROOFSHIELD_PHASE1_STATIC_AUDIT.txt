@@ -1,0 +1,20 @@
+[PASS] Nine canonical Shield IDs 
+[PASS] One primary ingress plus bounded derived-critical publisher 
+[PASS] Canonical event adapter used 
+[PASS] Duplicate source-event suppression 
+[PASS] Critical ingress never silently drops 
+[PASS] Bounded ingress capacities 
+[PASS] Selective 16 KiB recognized capture 
+[PASS] Default 4 KiB capture 
+[PASS] Stable session journey frame document IDs 
+[PASS] Round analysis requires round and rules IDs 
+[PASS] WebSocket metadata and hash binding 
+[PASS] Versioned provider adapter interface 
+[PASS] Coverage map records all states 
+[PASS] Visible evidence loss snapshot 
+[PASS] Single Parvati warning deduplicator 
+[PASS] Warnings include safe next action 
+[PASS] Prime exact-one runtime preserved 
+[PASS] Child session unopened rule preserved 
+[PASS] No binary APK patch workflow added 
+TOTAL 19/19

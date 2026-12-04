@@ -1,0 +1,27 @@
+[PASS] Provider identity graph bounded
+[PASS] Provider graph follows redirect lineage
+[PASS] Provider graph correlates game/script/certificate evidence
+[PASS] Endpoint rotation explicitly reported
+[PASS] Semantic comparator ignores dynamic/cosmetic padding
+[PASS] Semantic comparator classifies financial impact
+[PASS] Semantic comparator classifies randomness impact
+[PASS] Semantic flattening bounded
+[PASS] Drift detector uses separate reference/recent windows
+[PASS] Drift requires repeated breaches
+[PASS] Drift combines z score and relative shift
+[PASS] Settlement triangle checks UI/network edge
+[PASS] Settlement triangle checks network/balance edge
+[PASS] Settlement includes bet fees and bonus
+[PASS] Distribution model is state conditioned
+[PASS] Distribution model enforces minimum samples
+[PASS] Distribution incompatibility requires TV and z
+[PASS] Predictive tests require preregistered plan
+[PASS] Predictions must precede commitment
+[PASS] Predictive evaluation is held to explicit round window
+[PASS] Predictive leakage requires sample and Brier lift
+[PASS] Fixture covers endpoint rotation
+[PASS] Fixture covers schema padding and payout change
+[PASS] Fixture covers clean and gradual drift
+[PASS] Fixture covers settlement and state-conditioned distribution
+[PASS] Fixture covers predictive true and false positive cases
+TOTAL 26/26

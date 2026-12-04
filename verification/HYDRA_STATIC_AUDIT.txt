@@ -1,0 +1,120 @@
+PASS | Pantheon dynamic revision identity
+PASS | legacy heavy dependencies absent
+PASS | no app-defined service
+PASS | only launcher exported
+PASS | Prime activity isolated
+PASS | source manifest declares exactly two normal permissions
+PASS | forbidden Gecko permissions explicitly removed
+PASS | Hydra shell renders before engine
+PASS | Browser XML has no GeckoView element
+PASS | BrowserActivity has zero Gecko imports
+PASS | ShieldRouter has zero Gecko class dependency
+PASS | Browser engine contract is Gecko-free
+PASS | Prime source isolated under src/prime
+PASS | Echo-only Gradle switch exists
+PASS | Gecko dependency conditional
+PASS | exactly one GeckoRuntime.create
+PASS | no GeckoRuntime.getDefault recovery
+PASS | runtime exact-once states
+PASS | runtime has no same-process shutdown retry
+PASS | router keeps weak engine reference
+PASS | router orders Prime Echo Beacon
+PASS | router never retries Prime in-process
+PASS | Prime retry restarts isolated process
+PASS | Prime extension deadline 650ms
+PASS | Prime failure routes through host
+PASS | Echo uses WebViewClient
+PASS | Echo uses WebChromeClient
+PASS | Echo client has required page overrides
+PASS | Echo Chrome progress override present
+PASS | Echo JS bridge is explicit and bounded
+PASS | Echo response clone bounded to 4096
+PASS | Echo DOM observer scans only mutations
+PASS | Echo fetch returns original response
+PASS | Echo XHR observes without replacing
+PASS | Echo records request structures
+PASS | Echo records resource latency
+PASS | Echo detects redirect bursts
+PASS | Echo fingerprint observation present
+PASS | Echo generic outcome observation present
+PASS | Beacon queries own UID traffic only
+PASS | Beacon requires no usage-stats permission
+PASS | Beacon reads battery without sensor permission
+PASS | Beacon touch analysis bounded
+PASS | Beacon periodic sampler uses delay not sleep
+PASS | Basic main-process browser runs Echo and Beacon
+PASS | Splash automatically routes native Prime death to Echo
+PASS | HUD displays Prime Echo Beacon
+PASS | BYPASSED state removed
+PASS | no Safe Mode model remains
+PASS | serialized analysis dispatcher
+PASS | serialized I/O dispatcher
+PASS | priority-aware bounded event ingress
+PASS | module breaker threshold three
+PASS | module breaker catches Exception not fatal VM errors
+PASS | journey reset uses ssoKey
+PASS | Shiva canvas utility present
+PASS | Prime canvas noise journey-stable
+PASS | Prime WebGL persona present
+PASS | Ganesha uses EWMA plus 50-sample median MAD
+PASS | Ganesha anomaly threshold median plus 3MAD
+PASS | Ganesha request maps bounded to 64
+PASS | Krishna 16-entry LRU and 5/10/15
+PASS | Krishna bounded 512 CRC and 4096 SHA
+PASS | Krishna schema hashing runs on I/O worker
+PASS | Echo schema LRU bounded to 16
+PASS | Arjuna Prime buffer 100
+PASS | Arjuna severe-loss label observational
+PASS | Echo outcomes never presented as RTP
+PASS | Confidence aggregates Echo and Beacon
+PASS | low-confidence reset leaves browser untouched
+PASS | Evidence epochs rotate at 300 seconds
+PASS | rotating log capped at 1MB
+PASS | zero artificial timing delay
+PASS | zero SensorManager use
+PASS | zero in-place browser response truncation behavior
+PASS | zero request cancellation
+PASS | zero response filtering or cache overwrite
+PASS | WebExtension required permissions
+PASS | WebExtension document-start all frames
+PASS | Prime probe body bounded 4096
+PASS | Prime probe DOM observer bounded
+PASS | original Prime fetch response returned
+PASS | SnakeYAML Engine 2.3 bundled
+PASS | SnakeYAML Engine Load class present
+PASS | Gecko LoaderOptions adapter present
+PASS | java.beans absent
+PASS | arm64-only ABI configured
+PASS | remote Gecko debugging disabled
+PASS | Pantheon seven-module source set present
+PASS | Indra provider fingerprinting bounded
+PASS | Surya uses serialized IO worker
+PASS | Surya schema clone capped at 4096
+PASS | Chandra uses 50-sample median MAD
+PASS | Chandra never injects timing delay
+PASS | Lakshmi uses bounded 100-entry arrays
+PASS | Lakshmi does not modify RTP
+PASS | Pantheon Krishna uses bounded symbol history
+PASS | Pantheon Krishna keeps adjacency metadata separate from near-miss claims
+PASS | Parvati exposes atomic immutable snapshot
+PASS | Parvati notifier queue bounded to ten
+PASS | Parvati low confidence resets analysis only
+PASS | Pantheon reset router uses weak reference
+PASS | Pantheon bridge deeply connected to coordinator
+PASS | Pantheon bridge separates raw responses from completed financial rounds
+PASS | HUD overlay is non-intercepting
+PASS | HUD samples exactly once per second
+PASS | HUD failures disable HUD not browser
+PASS | Floating notifier uses bounded concurrent queue
+PASS | Floating notifier uses ViewPropertyAnimator
+PASS | Notifier overlay is non-intercepting
+PASS | Pantheon manifest has no BODY_SENSORS
+PASS | Pantheon contains no GeckoRuntime shutdown
+PASS | Pantheon package identity applied
+PASS | Pantheon rich browser controls present
+PASS | Foundation BrowserEngine contract retained
+PASS | Foundation EchoEngine retains 4KB clone cap
+PASS | Foundation runtime holder exact-once retained
+PASS | No new Android permissions beyond network pair
+PASS | Hydra retained analysis budget below 2MiB | 2056192
+SUMMARY | 119/119 passed

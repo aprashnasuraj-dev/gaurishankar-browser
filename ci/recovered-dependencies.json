@@ -1,0 +1,22 @@
+{
+  "app/libs/hamcrest-core-1.3.jar": {
+    "sha256": "66fdef91e9739348df7a096aa384a5685f4e875584cce89386a7a47251c4d8e9",
+    "bytes": 45024
+  },
+  "app/libs/junit-4.13.2.jar": {
+    "sha256": "8e495b634469d64fb8acfa3495a065cbacc8a0fff55ce1e31007be4c16dc57d3",
+    "bytes": 384581
+  },
+  "app/libs/kotlinx-coroutines-core-jvm-1.6.4.jar": {
+    "sha256": "c24c8bb27bb320c4a93871501a7e5e0c61607638907b197aef675513d4c820be",
+    "bytes": 1476653
+  },
+  "app/libs/snakeyaml-engine-2.3.jar": {
+    "sha256": "32dbdf0f426cbaf5a08e67c2e43383b63c5ffbed8063d2a56bc1f028eebd6cb1",
+    "bytes": 277491
+  },
+  "app/libs/geckoview-ceno-146.0.20251217121356.aar": {
+    "sha256": "680f5f32ec7c1ef98e9de58c700002d69a268ef032afd9371f2f7fef50ff7a5f",
+    "bytes": 75490288
+  }
+}

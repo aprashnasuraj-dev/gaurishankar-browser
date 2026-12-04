@@ -1,0 +1,101 @@
+{
+  "passed": 19,
+  "total": 19,
+  "checks": [
+    {
+      "name": "Nine canonical Shield IDs",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "One primary ingress plus bounded derived-critical publisher",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Canonical event adapter used",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Duplicate source-event suppression",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Critical ingress never silently drops",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Bounded ingress capacities",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Selective 16 KiB recognized capture",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Default 4 KiB capture",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Stable session journey frame document IDs",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Round analysis requires round and rules IDs",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "WebSocket metadata and hash binding",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Versioned provider adapter interface",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Coverage map records all states",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Visible evidence loss snapshot",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Single Parvati warning deduplicator",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Warnings include safe next action",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Prime exact-one runtime preserved",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Child session unopened rule preserved",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "No binary APK patch workflow added",
+      "passed": true,
+      "detail": ""
+    }
+  ]
+}

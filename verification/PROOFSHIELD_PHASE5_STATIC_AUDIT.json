@@ -1,0 +1,110 @@
+{
+  "passed": 26,
+  "total": 26,
+  "checks": [
+    {
+      "name": "Session time limit configurable",
+      "passed": true
+    },
+    {
+      "name": "Loss limit configurable",
+      "passed": true
+    },
+    {
+      "name": "Cool-off duration and neutral URL configurable",
+      "passed": true
+    },
+    {
+      "name": "Loss is computed from total bet minus total win",
+      "passed": true
+    },
+    {
+      "name": "User-risk warning explicitly avoids operator allegation",
+      "passed": true
+    },
+    {
+      "name": "Manual Pause action closes game",
+      "passed": true
+    },
+    {
+      "name": "Cool-off blocks game navigation but allows neutral page",
+      "passed": true
+    },
+    {
+      "name": "Session and loss warnings are one-shot",
+      "passed": true
+    },
+    {
+      "name": "Plain-language timing warning avoids causal overclaim",
+      "passed": true
+    },
+    {
+      "name": "Settlement warning recommends stop and export",
+      "passed": true
+    },
+    {
+      "name": "SharedPreferences settings refresh into running policy",
+      "passed": true
+    },
+    {
+      "name": "Coordinator evaluates protection only on classifier-approved completed facts",
+      "passed": true
+    },
+    {
+      "name": "Coordinator exposes Pause and navigation gate",
+      "passed": true
+    },
+    {
+      "name": "Prime browser enforces cool-off navigation",
+      "passed": true
+    },
+    {
+      "name": "Echo browser enforces cool-off navigation",
+      "passed": true
+    },
+    {
+      "name": "Prime closes game to neutral page on protection action",
+      "passed": true
+    },
+    {
+      "name": "Echo closes game to neutral page on protection action",
+      "passed": true
+    },
+    {
+      "name": "Every protection dialog offers evidence or diagnostics",
+      "passed": true
+    },
+    {
+      "name": "On-device diagnostics activity exists",
+      "passed": true
+    },
+    {
+      "name": "Diagnostics edits protection limits without requiring Shield site registration",
+      "passed": true
+    },
+    {
+      "name": "Incident export includes diagnostics Shield ProofCore and user protection",
+      "passed": true
+    },
+    {
+      "name": "Incident export excludes raw credentials by contract",
+      "passed": true
+    },
+    {
+      "name": "Incident export I/O is isolated from Shield worker",
+      "passed": true
+    },
+    {
+      "name": "Share-sheet uses scoped FileProvider",
+      "passed": true
+    },
+    {
+      "name": "No extra dangerous permission introduced",
+      "passed": true
+    },
+    {
+      "name": "Loss-limit fixture verifies actual close and neutral navigation",
+      "passed": true
+    }
+  ]
+}

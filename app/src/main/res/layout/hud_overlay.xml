@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/pantheonHud"
+    android:layout_width="300dp"
+    android:layout_height="wrap_content"
+    android:layout_gravity="bottom|end"
+    android:layout_margin="12dp"
+    android:background="@drawable/hud_background"
+    android:clickable="false"
+    android:focusable="false"
+    android:orientation="vertical"
+    android:padding="14dp">
+
+    <TextView
+        android:id="@+id/pantheonHudTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:clickable="true"
+        android:focusable="true"
+        android:text="⚡ Pantheon ProofShield"
+        android:textColor="@color/white"
+        android:textSize="16sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/pantheonHudConfidence"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:text="Capture Learning · User Risk Normal\nIntegrity Observing · Proof P0"
+        android:textColor="#FFD0D5DD"
+        android:textSize="13sp" />
+
+    <LinearLayout
+        android:id="@+id/pantheonHudExpanded"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/pantheonHudCores"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="Shiva ◌  Indra ◌  Ganesha ◌\nChandra ◌  Surya ◌  Krishna ◌\nLakshmi ◌  Arjuna ◌  Parvati ◌"
+            android:textColor="@color/shield_green"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/pantheonHudMetrics"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:maxLines="7"
+            android:text="Evidence 0 · Chained 0 · Dropped 0\nRounds 0 · RTP learning"
+            android:textColor="#FFD0D5DD"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/pantheonHudDetail"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:maxLines="4"
+            android:text="Waiting for browser evidence"
+            android:textColor="#FFFFD6AE"
+            android:textSize="12sp" />
+    </LinearLayout>
+</LinearLayout>

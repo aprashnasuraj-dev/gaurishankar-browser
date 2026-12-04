@@ -1,0 +1,70 @@
+Gaurishankar v3 local validation — 2026-12-03
+All fixtures are synthetic; no production key or device used.
+openjdk version "21.0.12.1" 2026-08-18
+OpenJDK Runtime Environment (build 21.0.12.1+1-1-deb13u1-Debian)
+OpenJDK 64-Bit Server VM (build 21.0.12.1+1-1-deb13u1-Debian, mixed mode, sharing)
+
+test_changed_payload (test_bundle_signing.BundleSigningTests.test_changed_payload) ... ok
+test_different_unsigned_payload (test_bundle_signing.BundleSigningTests.test_different_unsigned_payload) ... ok
+test_presigned_input (test_bundle_signing.BundleSigningTests.test_presigned_input) ... ok
+test_real_signature (test_bundle_signing.BundleSigningTests.test_real_signature) ... ok
+test_signing_script_end_to_end_fixture (test_bundle_signing.BundleSigningTests.test_signing_script_end_to_end_fixture) ... ok
+test_unsigned_extra_entry (test_bundle_signing.BundleSigningTests.test_unsigned_extra_entry) ... ok
+test_wrong_cert (test_bundle_signing.BundleSigningTests.test_wrong_cert) ... ok
+test_4k (test_native.NativeTests.test_4k) ... ok
+test_aab (test_native.NativeTests.test_aab) ... ok
+test_bad_header (test_native.NativeTests.test_bad_header) ... ok
+test_bounds (test_native.NativeTests.test_bounds) ... ok
+test_empty (test_native.NativeTests.test_empty) ... ok
+test_incongruent (test_native.NativeTests.test_incongruent) ... ok
+test_larger (test_native.NativeTests.test_larger) ... ok
+test_nonpower (test_native.NativeTests.test_nonpower) ... ok
+test_one_bad_library_fails_all (test_native.NativeTests.test_one_bad_library_fails_all) ... ok
+test_valid (test_native.NativeTests.test_valid) ... ok
+test_wrong_machine (test_native.NativeTests.test_wrong_machine) ... ok
+test_complete_fixture_passes (test_preflight.PreflightTests.test_complete_fixture_passes) ... ok
+test_empty_tree_fails (test_preflight.PreflightTests.test_empty_tree_fails) ... ok
+test_missing_module (test_preflight.PreflightTests.test_missing_module) ... ok
+test_same_size_corruption (test_preflight.PreflightTests.test_same_size_corruption) ... ok
+test_wrong_size (test_preflight.PreflightTests.test_wrong_size) ... ok
+test_duplicate_device (test_release_evidence.EvidenceTests.test_duplicate_device) ... ok
+test_missing_report (test_release_evidence.EvidenceTests.test_missing_report) ... ok
+test_stale_attempt (test_release_evidence.EvidenceTests.test_stale_attempt) ... ok
+test_tampered_report (test_release_evidence.EvidenceTests.test_tampered_report) ... ok
+test_valid (test_release_evidence.EvidenceTests.test_valid) ... ok
+test_wrong_apk (test_release_evidence.EvidenceTests.test_wrong_apk) ... ok
+test_wrong_commit (test_release_evidence.EvidenceTests.test_wrong_commit) ... ok
+test_wrong_page (test_release_evidence.EvidenceTests.test_wrong_page) ... ok
+test_crash_rejected (test_runtime.RuntimeTests.test_crash_rejected) ... ok
+test_existing_install_rejected (test_runtime.RuntimeTests.test_existing_install_rejected) ... ok
+test_non_dedicated_rejected (test_runtime.RuntimeTests.test_non_dedicated_rejected) ... ok
+test_success_mock (test_runtime.RuntimeTests.test_success_mock) ... ok
+test_wrong_page_rejected (test_runtime.RuntimeTests.test_wrong_page_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 36 tests in 15.591s
+
+OK
+
+Bash syntax OK: ci/bootstrap-gradle.sh
+Bash syntax OK: ci/build-apk.sh
+Bash syntax OK: ci/qualify-runtime.sh
+Bash syntax OK: ci/runtime-smoke.sh
+Bash syntax OK: ci/sign-apk.sh
+Bash syntax OK: ci/sign-bundle.sh
+YAML parse OK; jobs: build, sign, runtime, smoke-gate
+
+Actual partial-source preflight (expected failure):
+Source preflight FAILED:
+- missing gradle/verification-metadata.xml
+- missing feature-hud/build.gradle.kts
+- missing feature-modes/build.gradle.kts
+- missing data-local/build.gradle.kts
+- missing security/build.gradle.kts
+- missing webext-core/build.gradle.kts
+- missing app/libs/hamcrest-core-1.3.jar
+- missing app/libs/junit-4.13.2.jar
+- missing app/libs/kotlinx-coroutines-core-jvm-1.6.4.jar
+- missing app/libs/snakeyaml-engine-2.3.jar
+- missing app/libs/geckoview-ceno-146.0.20251217121356.aar
+Preflight correctly blocked the incomplete checkout.

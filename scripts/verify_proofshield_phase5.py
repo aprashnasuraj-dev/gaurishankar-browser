@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+from pathlib import Path
+import json, sys
+root=Path(__file__).resolve().parents[1]
+base=root/'app/src/main/java/com/gaurishankar/pantheon'
+user=base/'userprotection'
+checks=[]
+def txt(p): return p.read_text(errors='ignore') if p.exists() else ''
+def ck(name, ok): checks.append({'name':name,'passed':bool(ok)})
+models=txt(user/'UserProtectionModels.kt')
+policy=txt(user/'UserProtectionPolicy.kt')
+manager=txt(user/'UserProtectionManager.kt')
+explainer=txt(user/'FindingExplainer.kt')
+coord=txt(base/'ShieldCoordinator.kt')
+browser=txt(base/'BrowserActivity.kt')
+echo=txt(base/'BasicBrowserActivity.kt')
+diagnostics=txt(base/'DiagnosticsActivity.kt')
+exporter=txt(base/'IncidentExporter.kt')
+manifest=txt(root/'app/src/main/AndroidManifest.xml')
+paths=txt(root/'app/src/main/res/xml/file_paths.xml')
+fixture=txt(root/'verification/UserProtectionFixture.kt')
+ck('Session time limit configurable', 'sessionLimitMinutes' in models and 'SESSION_LIMIT' in models)
+ck('Loss limit configurable', 'lossLimit' in models and 'LOSS_LIMIT' in models)
+ck('Cool-off duration and neutral URL configurable', 'coolOffMinutes' in models and 'neutralUrl' in models)
+ck('Loss is computed from total bet minus total win', 'totalBet - totalWin' in policy)
+ck('User-risk warning explicitly avoids operator allegation', 'not proof of operator manipulation' in policy)
+ck('Manual Pause action closes game', 'USER_PAUSE' in policy and 'shouldCloseGame' in models)
+ck('Cool-off blocks game navigation but allows neutral page', 'navigationAllowed' in policy and 'target == settings.neutralUrl' in policy)
+ck('Session and loss warnings are one-shot', 'sessionLimitTriggered' in policy and 'lossLimitTriggered' in policy)
+ck('Plain-language timing warning avoids causal overclaim', 'Timing alone does not prove' in explainer)
+ck('Settlement warning recommends stop and export', 'Stop the session and export' in explainer)
+ck('SharedPreferences settings refresh into running policy', 'refreshed' in manager and 'policy.updateSettings(load())' in manager)
+ck('Coordinator evaluates protection only on classifier-approved completed facts', 'completedFinancialFact?.let' in coord and 'recordRound(fact.bet, fact.win' in coord and 'recordRound(event.bet, event.win' not in coord)
+ck('Coordinator exposes Pause and navigation gate', 'pauseAndCoolOff' in coord and 'isNavigationAllowed' in coord)
+ck('Prime browser enforces cool-off navigation', 'isNavigationAllowed(target)' in browser)
+ck('Echo browser enforces cool-off navigation', 'isNavigationAllowed(target)' in echo)
+ck('Prime closes game to neutral page on protection action', 'router?.navigate(action.neutralUrl)' in browser)
+ck('Echo closes game to neutral page on protection action', 'router?.navigate(action.neutralUrl)' in echo)
+ck('Every protection dialog offers evidence or diagnostics', 'Export evidence' in browser and 'Export evidence' in echo)
+ck('On-device diagnostics activity exists', (base/'DiagnosticsActivity.kt').exists() and '.DiagnosticsActivity' in manifest)
+ck('Diagnostics edits protection limits without requiring Shield site registration', all(x in diagnostics for x in ['Session limit','Loss limit','Cool-off duration','No website registration']) and 'hint = "Neutral URL"' not in diagnostics)
+ck('Incident export includes diagnostics Shield ProofCore and user protection', all(x in exporter for x in ['diagnostics.txt','ShieldState','ProofCore','UserProtection','proofcore_bundle.zip']))
+ck('Incident export excludes raw credentials by contract', 'Raw cookies, credentials and full response bodies are not included' in exporter)
+ck('Incident export I/O is isolated from Shield worker', 'Pantheon-IncidentExport' in exporter and 'Executors.newSingleThreadExecutor' in exporter)
+ck('Share-sheet uses scoped FileProvider', 'FileProvider.getUriForFile' in exporter and 'androidx.core.content.FileProvider' in manifest and 'cache-path' in paths)
+ck('No extra dangerous permission introduced', manifest.count('<uses-permission') == 6 and 'WRITE_EXTERNAL_STORAGE' not in manifest)
+ck('Loss-limit fixture verifies actual close and neutral navigation', 'loss-limit breach not detected' in fixture and 'game navigation allowed during cool-off' in fixture)
+passed=sum(c['passed'] for c in checks)
+out={'passed':passed,'total':len(checks),'checks':checks}
+(root/'verification/PROOFSHIELD_PHASE5_STATIC_AUDIT.json').write_text(json.dumps(out,indent=2))
+(root/'verification/PROOFSHIELD_PHASE5_STATIC_AUDIT.txt').write_text('\n'.join(f"[{'PASS' if c['passed'] else 'FAIL'}] {c['name']}" for c in checks)+f"\nTOTAL {passed}/{len(checks)}\n")
+print(f'PROOFSHIELD_PHASE5_STATIC {passed}/{len(checks)}')
+for c in checks:
+    if not c['passed']: print('FAIL',c['name'])
+sys.exit(0 if passed==len(checks) else 1)

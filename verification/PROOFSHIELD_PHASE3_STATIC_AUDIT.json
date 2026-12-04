@@ -1,0 +1,111 @@
+{
+  "passed": 21,
+  "total": 21,
+  "checks": [
+    {
+      "name": "Proof grade checkpoint models",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Deterministic evidence codec versioned",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Critical evidence hash chain uses previous hash plus canonical bytes",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Chain verifier checks index previous hash and event hash",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Checkpoint signing payload deterministic",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Reference signer uses P-256 ECDSA",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Checkpoint public-key signature verifier",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Android Keystore signer source present",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Android signer requests hardware-backed StrongBox with fallback",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Android signer records hardware security level",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Android signer supports attestation challenge without making it mandatory",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Proof bundle contains only canonical evidence hashes and checkpoint",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Verifier checks chain head event count last sequence and signature",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "ProofCore critical queue bounded with encrypted WAL backpressure",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "ProofCore queue rejection is explicit",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Only critical evidence enters cryptographic chain",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "ShieldCoordinator integrates one ProofCore",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Duplicate canonical events do not continue to Shield analysis",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Android checkpoint signing exposed off analysis path",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Standalone verifier CLI present",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Tamper fixture covers change delete reorder and checkpoint modification",
+      "passed": true,
+      "detail": ""
+    }
+  ]
+}

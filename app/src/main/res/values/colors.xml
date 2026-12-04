@@ -1,0 +1,9 @@
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="shield_green">#FF167D3F</color>
+    <color name="shield_amber">#FF9A6700</color>
+    <color name="shield_red">#FFB42318</color>
+    <color name="shield_gray">#FF667085</color>
+    <color name="hud_background">#EE101828</color>
+</resources>

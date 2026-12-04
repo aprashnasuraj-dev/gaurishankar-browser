@@ -1,0 +1,40 @@
+PASS | Production namespace
+PASS | Production application ID
+PASS | Revision version code 26
+PASS | Revision version name
+PASS | SDK contract consistently aligned to min 26 and API 35
+PASS | Build Tools 35.0.0
+PASS | arm64 only
+PASS | Release not minified
+PASS | Release resources not shrunk
+PASS | Legacy Gecko packaging retained
+PASS | Gecko AAR retained
+PASS | extractNativeLibs true
+PASS | One real SplashActivity launcher
+PASS | No activity alias
+PASS | Only network permissions requested
+PASS | Cleartext globally disabled
+PASS | Final app label
+PASS | Gradle heap 2 GiB
+PASS | Gradle workers one
+PASS | Offline release build enforced
+PASS | Disk gate 2 GiB
+PASS | Unsigned Gradle APK required
+PASS | zipalign precedes signing
+PASS | APK v1 disabled
+PASS | APK v2 and v3 enabled
+PASS | No APK modification after signing
+PASS | Private signing inputs external
+PASS | Final artifact name exact
+PASS | APK audit checks minimum 80 MiB
+PASS | APK audit verifies ZIP and alignment
+PASS | APK audit verifies v2/v3
+PASS | APK audit verifies package identity
+PASS | APK audit verifies one launcher/no alias
+PASS | APK audit verifies resources.arsc mapping
+PASS | APK audit verifies 11 arm64 libraries
+PASS | APK audit verifies DEX integrity
+PASS | APK audit rejects java.beans
+PASS | APK audit enforces exactly two permissions
+PASS | No direct APK patching in release pipeline
+SUMMARY | 39/39 passed

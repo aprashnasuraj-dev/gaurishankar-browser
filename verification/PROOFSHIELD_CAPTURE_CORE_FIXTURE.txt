@@ -1,0 +1,1 @@
+PROOFSHIELD_CAPTURE_CORE PASS accepted=6 normalDropped=1 coverage=4

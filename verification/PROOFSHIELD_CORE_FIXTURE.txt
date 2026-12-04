@@ -1,0 +1,1 @@
+PROOFSHIELD_CORE_FIXTURE PASS accepted=2 duplicate=1 criticalRejected=1

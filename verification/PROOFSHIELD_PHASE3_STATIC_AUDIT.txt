@@ -1,0 +1,22 @@
+[PASS] Proof grade checkpoint models 
+[PASS] Deterministic evidence codec versioned 
+[PASS] Critical evidence hash chain uses previous hash plus canonical bytes 
+[PASS] Chain verifier checks index previous hash and event hash 
+[PASS] Checkpoint signing payload deterministic 
+[PASS] Reference signer uses P-256 ECDSA 
+[PASS] Checkpoint public-key signature verifier 
+[PASS] Android Keystore signer source present 
+[PASS] Android signer requests hardware-backed StrongBox with fallback 
+[PASS] Android signer records hardware security level 
+[PASS] Android signer supports attestation challenge without making it mandatory 
+[PASS] Proof bundle contains only canonical evidence hashes and checkpoint 
+[PASS] Verifier checks chain head event count last sequence and signature 
+[PASS] ProofCore critical queue bounded with encrypted WAL backpressure 
+[PASS] ProofCore queue rejection is explicit 
+[PASS] Only critical evidence enters cryptographic chain 
+[PASS] ShieldCoordinator integrates one ProofCore 
+[PASS] Duplicate canonical events do not continue to Shield analysis 
+[PASS] Android checkpoint signing exposed off analysis path 
+[PASS] Standalone verifier CLI present 
+[PASS] Tamper fixture covers change delete reorder and checkpoint modification 
+TOTAL 21/21

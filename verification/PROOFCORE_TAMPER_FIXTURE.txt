@@ -1,0 +1,1 @@
+PROOFCORE_TAMPER PASS events=3 bundleBytes=1144 signer=21e517e3adc82a111d90e14c security=SOFTWARE

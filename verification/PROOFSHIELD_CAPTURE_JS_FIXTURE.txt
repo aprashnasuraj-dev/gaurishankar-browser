@@ -1,0 +1,1 @@
+PROOFSHIELD_CAPTURE PASS events=7 ws=3 body=16384 rules=rules-2026.07

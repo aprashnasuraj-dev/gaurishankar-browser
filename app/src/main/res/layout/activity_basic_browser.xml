@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#FFF2F4F7"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="6dp">
+
+        <Button
+            android:id="@+id/basicBackButton"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:text="‹" />
+
+        <Button
+            android:id="@+id/basicReloadButton"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:text="↻" />
+
+        <EditText
+            android:id="@+id/basicAddressField"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_weight="1"
+            android:hint="Search or enter address"
+            android:imeOptions="actionGo"
+            android:inputType="textUri"
+            android:maxLines="1" />
+
+        <Button
+            android:id="@+id/basicGoButton"
+            android:layout_width="52dp"
+            android:layout_height="44dp"
+            android:text="Go" />
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#FFFFF4E5"
+        android:padding="8dp"
+        android:text="Basic browser recovery mode — Gecko and Four-Core Shield are not active."
+        android:textColor="#FF8A4B08"
+        android:textSize="13sp" />
+
+    <FrameLayout
+        android:id="@+id/basicBrowserFrame"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <TextView
+            android:id="@+id/basicBrowserStatus"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:padding="24dp"
+            android:text="Preparing basic browser…"
+            android:textColor="@color/shield_gray" />
+    </FrameLayout>
+</LinearLayout>
