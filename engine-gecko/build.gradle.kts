@@ -17,5 +17,5 @@ kotlin { jvmToolchain(17) }
 
 dependencies {
     api(project(":browser-kernel"))
-    compileOnly(files("../app/libs/geckoview-ceno-146.0.20251217121356.aar"))
+    api(files("../app/libs/geckoview-ceno-146.0.20251217121356.aar"))
 }
