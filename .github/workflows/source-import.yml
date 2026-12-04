@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   import-source:
-    if: github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Bootstrap one-time Gaurishankar source import'
+    if: github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Bootstrap one-time Gaurishankar source import' || startsWith(github.event.head_commit.message, 'Fix one-time Gaurishankar source import')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -29,7 +29,7 @@ jobs:
           npm init -y >/dev/null 2>&1
           npm install playwright@1.55.0
           npx playwright install --with-deps chromium
-          cat > "$RUNNER_TEMP/download.mjs" <<'EOF'
+          cat > download.mjs <<'EOF'
           import { chromium } from 'playwright';
           import fs from 'fs';
           import path from 'path';
@@ -86,7 +86,8 @@ jobs:
           }
           await browser.close();
           EOF
-          node "$RUNNER_TEMP/download.mjs"
+          node download.mjs
+          rm -rf node_modules package.json package-lock.json download.mjs
       - name: Verify and reconcile source
         run: |
           set -euo pipefail
