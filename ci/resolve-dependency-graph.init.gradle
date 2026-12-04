@@ -15,7 +15,13 @@ gradle.projectsEvaluated {
                     .findAll { configuration ->
                         if (!configuration.canBeResolved) return false
                         def lower = configuration.name.toLowerCase(Locale.ROOT)
-                        return !lower.startsWith("_internal-") && !lower.contains("androidtest")
+                        def unscopedMetadata = lower.endsWith("dependenciesmetadata") &&
+                            !lower.startsWith("debug") &&
+                            !lower.startsWith("release") &&
+                            !lower.startsWith("test")
+                        return !lower.startsWith("_internal-") &&
+                            !lower.contains("androidtest") &&
+                            !unscopedMetadata
                     }
                     .sort { a, b -> a.name <=> b.name }
                     .each { configuration ->
