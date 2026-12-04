@@ -5,6 +5,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 PURE_MODULES = ("core-model", "browser-kernel")
+CONTRACT_ONLY_MODULES = (
+    "feature-notes", "feature-offline", "feature-privacy", "feature-identity",
+    "feature-downloads", "feature-permissions", "feature-bookmarks", "feature-pdf",
+    "feature-screenshot", "feature-ocr", "feature-spaces", "feature-accessibility",
+    "feature-utility", "feature-ai-readonly", "test-site-suite",
+)
 NO_GECKO_MODULES = (
     "core-model", "browser-kernel",
     "feature-hud", "feature-modes", "feature-notes", "feature-offline",
@@ -55,14 +61,19 @@ class ArchitectureBoundaryTests(unittest.TestCase):
             self.assertFalse((ROOT / relative).exists(), relative)
 
     def test_declared_feature_modules_have_real_source_contracts(self):
-        modules = (
-            "feature-notes", "feature-offline", "feature-privacy", "feature-identity",
-            "feature-downloads", "feature-permissions", "feature-bookmarks", "feature-pdf",
-            "feature-screenshot", "feature-ocr", "feature-spaces", "feature-accessibility",
-            "feature-utility", "feature-ai-readonly", "test-site-suite",
-        )
-        missing = [m for m in modules if not source_files(m)]
+        missing = [m for m in CONTRACT_ONLY_MODULES if not source_files(m)]
         self.assertEqual([], missing)
+
+    def test_contract_only_modules_do_not_depend_on_android_implementations(self):
+        violations = []
+        forbidden = ('project(":data-local")', 'project(":security")', 'id("com.android.library")')
+        for module in CONTRACT_ONLY_MODULES:
+            path = ROOT / module / "build.gradle.kts"
+            text = path.read_text(encoding="utf-8")
+            found = [token for token in forbidden if token in text]
+            if found:
+                violations.append(f"{path.relative_to(ROOT)}: {found}")
+        self.assertEqual([], violations)
 
 
 if __name__ == "__main__":
