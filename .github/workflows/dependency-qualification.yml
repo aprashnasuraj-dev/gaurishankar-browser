@@ -34,14 +34,15 @@ jobs:
       - name: Generate complete dependency locks and SHA-256 verification metadata
         run: |
           bash ci/bootstrap-gradle.sh             --init-script ci/dependency-locks.init.gradle             --init-script ci/resolve-dependency-graph.init.gradle             --write-locks             --write-verification-metadata sha256             resolveAllDependencyGraphs
+      - name: Materialize verification hashes through real source tasks
+        run: bash ci/qualify-source-gradle.sh generate
       - name: Preflight generated dependency state
         run: python3 ci/preflight.py
       - name: Re-resolve graph in strict verification mode
         run: |
           bash ci/bootstrap-gradle.sh             --init-script ci/dependency-locks.init.gradle             --init-script ci/resolve-dependency-graph.init.gradle             --dependency-verification=strict             resolveAllDependencyGraphs
-      - name: Compile and test source only
-        run: |
-          bash ci/bootstrap-gradle.sh             --init-script ci/dependency-locks.init.gradle             --dependency-verification=strict             :core-model:test             :browser-kernel:test             :engine-gecko:compileDebugKotlin             :feature-hud:testDebugUnitTest             :feature-modes:testDebugUnitTest             :data-local:testDebugUnitTest             :security:testDebugUnitTest             :webext-core:testDebugUnitTest             :feature-notes:compileKotlin             :feature-offline:compileKotlin             :feature-privacy:compileKotlin             :feature-identity:compileKotlin             :feature-downloads:compileKotlin             :feature-permissions:compileKotlin             :feature-bookmarks:compileKotlin             :feature-pdf:compileKotlin             :feature-screenshot:compileKotlin             :feature-ocr:compileKotlin             :feature-spaces:compileKotlin             :feature-accessibility:compileKotlin             :feature-utility:compileKotlin             :feature-ai-readonly:compileKotlin             :test-site-suite:compileKotlin             :app:compileDebugKotlin             :app:compileDebugJavaWithJavac
+      - name: Compile and test source only under strict verification
+        run: bash ci/qualify-source-gradle.sh strict
       - name: Assert no packaged Android artifacts
         run: |
           set -euo pipefail
@@ -59,6 +60,7 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add gradle/verification-metadata.xml
           find . -name gradle.lockfile -type f -print0 | xargs -0 git add
+          git add data-local/schemas 2>/dev/null || true
           git diff --cached --check
           git commit -m 'Lock and verify Gradle dependency graph'
           git push origin HEAD:main
@@ -70,3 +72,5 @@ jobs:
 # agp-internal-filter
 
 # external-artifacts-only
+
+# real-source-artifact-resolution
