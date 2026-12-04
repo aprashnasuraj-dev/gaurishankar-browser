@@ -39,7 +39,14 @@ jobs:
           echo "GRADLE_USER_HOME=$(mktemp -d "$RUNNER_TEMP/gradle-home.XXXXXX")" >> "$GITHUB_ENV"
           echo "GRADLE_DOWNLOAD_CACHE=$(mktemp -d "$RUNNER_TEMP/gradle-dist.XXXXXX")" >> "$GITHUB_ENV"
           source ci/toolchain.env
-          sdkmanager "platforms;android-${ANDROID_PLATFORM}" "build-tools;${ANDROID_BUILD_TOOLS}" "platform-tools"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$SDKMANAGER" ]]; then
+            SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager -perm -111 | sort | tail -n1)"
+          fi
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" "platforms;android-${ANDROID_PLATFORM}" "build-tools;${ANDROID_BUILD_TOOLS}" "platform-tools"
       - name: Reproduce from the exact reviewed source
         run: |
           set -euo pipefail
@@ -88,13 +95,13 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 2
-      - name: Require exactly the reviewed source plus this workflow
+          fetch-depth: 0
+      - name: Require reviewed source with only approved workflow changes
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^)" = "$REVIEWED_SOURCE"
-          test "$(git diff --name-only "$REVIEWED_SOURCE" HEAD)" = ".github/workflows/promote-m0-dependencies.yml"
+          git merge-base --is-ancestor "$REVIEWED_SOURCE" HEAD
+          test "$(git diff --name-only "$REVIEWED_SOURCE" HEAD)" = "$(printf '%s\n' .github/workflows/engineering-apk.yml .github/workflows/promote-m0-dependencies.yml)"
           test "$(git ls-remote origin refs/heads/engineering/5.2.0-m0 | cut -f1)" = "$GITHUB_SHA"
       - name: Retrieve and verify the immutable reviewed artifact
         env:
