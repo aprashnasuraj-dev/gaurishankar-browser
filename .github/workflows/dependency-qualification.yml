@@ -36,17 +36,11 @@ jobs:
           "$SDKMANAGER" "platforms;android-${ANDROID_PLATFORM}" "build-tools;${ANDROID_BUILD_TOOLS}" "platform-tools"
       - name: Enforce architecture boundaries
         run: python3 -m unittest tests/test_architecture_boundaries.py -v
-      - name: Generate complete dependency locks and SHA-256 verification metadata
-        run: |
-          bash ci/bootstrap-gradle.sh             --init-script ci/dependency-locks.init.gradle             --init-script ci/resolve-dependency-graph.init.gradle             --write-locks             --write-verification-metadata sha256             resolveAllDependencyGraphs
-      - name: Materialize verification hashes through real source tasks
+      - name: Generate locks and SHA-256 metadata from real source/runtime graphs
         run: bash ci/qualify-source-gradle.sh generate
       - name: Preflight generated dependency state
         run: python3 ci/preflight.py
-      - name: Re-resolve graph in strict verification mode
-        run: |
-          bash ci/bootstrap-gradle.sh             --init-script ci/dependency-locks.init.gradle             --init-script ci/resolve-dependency-graph.init.gradle             --dependency-verification=strict             resolveAllDependencyGraphs
-      - name: Compile and test source only under strict verification
+      - name: Compile, test and resolve runtime graphs under strict verification
         run: bash ci/qualify-source-gradle.sh strict
       - name: Assert no packaged Android artifacts
         run: |
@@ -91,3 +85,5 @@ jobs:
 # platform-neutral-contract-fix
 
 # kernel-api-exposure-fix
+
+# real-build-graph-only
