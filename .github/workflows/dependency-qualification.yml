@@ -6,6 +6,9 @@ on:
     paths: ['.github/workflows/dependency-qualification.yml']
 permissions:
   contents: write
+concurrency:
+  group: gaurishankar-dependency-qualification
+  cancel-in-progress: true
 jobs:
   qualify:
     runs-on: ubuntu-24.04
@@ -84,3 +87,5 @@ jobs:
 # official-kotlin-plugin-markers
 
 # architecture-boundary-gate
+
+# platform-neutral-contract-fix
