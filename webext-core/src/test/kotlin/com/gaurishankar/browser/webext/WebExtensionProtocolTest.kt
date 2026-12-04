@@ -55,6 +55,7 @@ class WebExtensionProtocolTest {
         assertEquals(null, Double.NaN.toExactLongOrNull())
         assertEquals(null, Double.POSITIVE_INFINITY.toExactLongOrNull())
         assertEquals(null, 1.25.toExactLongOrNull())
+        assertEquals(null, 9.223372036854776E18.toExactLongOrNull())
         assertEquals(42L, 42.0.toExactLongOrNull())
     }
 
