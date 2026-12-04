@@ -1,0 +1,52 @@
+name: Publish verified M0 engineering preview
+on:
+  push:
+    branches: ['engineering/publish-m0-preview']
+    paths: ['.github/workflows/publish-m0-preview.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/engineering/publish-m0-preview'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SOURCE: bea72ba2aa7f26858bc9bd70c05d2d5bb1eb478a
+      RUN: '47336214108'
+      ARTIFACT: '15842033731'
+      TAG: m0-engineering-preview-bea72ba2
+    steps:
+      - name: Verify existing strict pipeline and exact artifact
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/actions/runs/$RUN" > run.json
+          gh api "repos/$GH_REPO/actions/artifacts/$ARTIFACT" > artifact.json
+          jq -e --arg sha "$SOURCE" '.head_sha == $sha and .conclusion == "success"' run.json
+          jq -e --arg sha "$SOURCE" --argjson run "$RUN" '.workflow_run.head_sha == $sha and .workflow_run.id == $run and .expired == false and .digest == "sha256:556cd91f4b3c980cbf89781c5857bf8ba58dcda7b7475f3a86bf63204800f1c3"' artifact.json
+          gh api "repos/$GH_REPO/actions/artifacts/$ARTIFACT/zip" > evidence.zip
+          echo '556cd91f4b3c980cbf89781c5857bf8ba58dcda7b7475f3a86bf63204800f1c3  evidence.zip' | sha256sum -c -
+          python3 - <<'PY'
+          import zipfile, hashlib, os, json
+          from pathlib import Path
+          with zipfile.ZipFile("evidence.zip") as z:
+              assert z.read("source-commit.txt").decode().strip() == os.environ["SOURCE"]
+              expected = z.read("SHA256SUMS.txt").decode().strip().split()
+              assert len(expected) == 2 and expected[1] == "debug.apk"
+              apk = z.read("debug.apk")
+              assert hashlib.sha256(apk).hexdigest() == expected[0]
+              assert json.loads(z.read("debug-native.json"))["passed"] is True
+              Path("Gaurishankar-engineering-debug.apk").write_bytes(apk)
+              Path("SHA256SUMS.txt").write_text(expected[0] + "  Gaurishankar-engineering-debug.apk\n")
+          PY
+          sha256sum -c SHA256SUMS.txt
+      - name: Publish standalone APK as non-production prerelease
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" Gaurishankar-engineering-debug.apk SHA256SUMS.txt --target "$SOURCE" --prerelease --latest=false --title "M0 engineering preview (debug signed)" --notes "Exact APK from successful strict workflow 47336214108, artifact 15842033731. Debug signed ARM64 engineering preview; not production or physical-device qualified."
+          gh release view "$TAG" --json isPrerelease,assets,url
