@@ -1,19 +1,32 @@
-// One-time/reviewed dependency graph resolver. It never invokes assemble, package, bundle or signing tasks.
+// Reviewed dependency graph resolver. It never invokes assemble, package, bundle or signing tasks.
+//
+// AGP exposes synthetic instrumentation/internal configurations that are technically resolvable but
+// are not valid standalone resolution roots (for example debugAndroidTestCompileClasspath can
+// contain self-project variants without an artifact type). Those are excluded until Android
+// instrumentation tests are explicitly introduced. Production and local-unit-test configurations
+// remain in scope.
 gradle.projectsEvaluated {
     rootProject.tasks.register("resolveAllDependencyGraphs") {
         group = "verification"
-        description = "Resolve every resolvable configuration so dependency locks and verification metadata are complete."
+        description = "Resolve production and unit-test dependency graphs for locking/verification metadata."
         doLast {
             rootProject.allprojects.sort { a, b -> a.path <=> b.path }.each { project ->
-                project.configurations.findAll { it.canBeResolved }.sort { a, b -> a.name <=> b.name }.each { configuration ->
-                    println("RESOLVE ${project.path}:${configuration.name}")
-                    try {
-                        configuration.incoming.resolutionResult.allDependencies.size()
-                        configuration.files.size()
-                    } catch (Throwable error) {
-                        throw new GradleException("Failed resolving ${project.path}:${configuration.name}", error)
+                project.configurations
+                    .findAll { configuration ->
+                        if (!configuration.canBeResolved) return false
+                        def lower = configuration.name.toLowerCase(Locale.ROOT)
+                        return !lower.startsWith("_internal-") && !lower.contains("androidtest")
                     }
-                }
+                    .sort { a, b -> a.name <=> b.name }
+                    .each { configuration ->
+                        println("RESOLVE ${project.path}:${configuration.name}")
+                        try {
+                            configuration.incoming.resolutionResult.allDependencies.size()
+                            configuration.files.size()
+                        } catch (Throwable error) {
+                            throw new GradleException("Failed resolving ${project.path}:${configuration.name}", error)
+                        }
+                    }
             }
         }
     }
