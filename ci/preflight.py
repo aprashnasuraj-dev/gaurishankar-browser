@@ -31,21 +31,46 @@ DISABLED_ANDROID_WORKFLOW = '.github/workflows-disabled/build-android.yml'
 ACTIVE_ANDROID_WORKFLOW = '.github/workflows/build-android.yml'
 
 
+VERIFICATION_NS = 'https://schema.gradle.org/dependency-verification'
+NS = {'dv': VERIFICATION_NS}
+
+
+def verification_entries(root: ET.Element):
+    """Read only Gradle's component/artifact checksum hierarchy."""
+    if root.tag != f'{{{VERIFICATION_NS}}}verification-metadata':
+        raise ValueError('unexpected Gradle verification metadata namespace or root')
+    components = root.findall('./dv:components/dv:component', NS)
+    hashes = root.findall('./dv:components/dv:component/dv:artifact/dv:sha256', NS)
+    return components, hashes
+
+
 def check_verification_metadata(path: Path) -> list[str]:
     errors: list[str] = []
     if not path.is_file():
         return [f'missing {path.name}']
     try:
         root = ET.parse(path).getroot()
-    except (ET.ParseError, OSError) as exc:
+        components, hashes = verification_entries(root)
+    except (ET.ParseError, OSError, ValueError) as exc:
         return [f'invalid Gradle verification metadata: {exc}']
 
-    components = root.findall('.//component')
-    hashes = root.findall('.//sha256')
     if not components:
         errors.append('Gradle verification metadata contains no components')
     if not hashes:
         errors.append('Gradle verification metadata contains no SHA-256 checksums')
+    for component in components:
+        coordinate = ':'.join(component.get(k, '') for k in ('group', 'name', 'version'))
+        if any(not component.get(k, '').strip() for k in ('group', 'name', 'version')):
+            errors.append('Gradle verification metadata contains incomplete component coordinates')
+        artifacts = component.findall('./dv:artifact', NS)
+        if not artifacts:
+            errors.append(f'Gradle verification metadata contains no artifacts for {coordinate}')
+        for artifact in artifacts:
+            name = artifact.get('name', '')
+            if not name.strip():
+                errors.append(f'Gradle verification metadata contains unnamed artifact for {coordinate}')
+            if not artifact.findall('./dv:sha256', NS):
+                errors.append(f'Gradle verification metadata contains no SHA-256 for {coordinate}/{name}')
     for node in hashes:
         value = node.attrib.get('value', '')
         if len(value) != 64 or any(ch not in '0123456789abcdefABCDEF' for ch in value):
@@ -119,8 +144,9 @@ def main():
 
     lock_count = sum(1 for _ in args.root.rglob('gradle.lockfile'))
     verification_root = ET.parse(args.root / 'gradle/verification-metadata.xml').getroot()
-    component_count = len(verification_root.findall('.//component'))
-    hash_count = len(verification_root.findall('.//sha256'))
+    components, hashes = verification_entries(verification_root)
+    component_count = len(components)
+    hash_count = len(hashes)
     print(
         'Source preflight passed '
         f'(pinned local dependencies, {lock_count} lockfiles, '
