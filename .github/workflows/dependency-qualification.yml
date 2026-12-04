@@ -61,3 +61,5 @@ jobs:
           git diff --cached --check
           git commit -m 'Lock and verify Gradle dependency graph'
           git push origin HEAD:main
+
+# resolver-scope-fix
