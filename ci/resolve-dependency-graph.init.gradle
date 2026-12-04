@@ -22,7 +22,13 @@ gradle.projectsEvaluated {
                         println("RESOLVE ${project.path}:${configuration.name}")
                         try {
                             configuration.incoming.resolutionResult.allDependencies.size()
-                            configuration.files.size()
+                            // Project Android variants expose several artifact types and do not need
+                            // dependency-verification hashes. Fetch only external module artifacts.
+                            configuration.incoming.artifactView {
+                                componentFilter { componentId ->
+                                    componentId instanceof org.gradle.api.artifacts.component.ModuleComponentIdentifier
+                                }
+                            }.files.files.size()
                         } catch (Throwable error) {
                             throw new GradleException("Failed resolving ${project.path}:${configuration.name}", error)
                         }
