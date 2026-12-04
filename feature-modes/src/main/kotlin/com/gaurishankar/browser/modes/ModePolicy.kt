@@ -39,7 +39,7 @@ object ModePolicyEngine {
             mode = effective,
             blockTrackers = site?.trackerException != true,
             autoplayAllowed = site?.autoplayPolicy == AutoplayPolicy.ALLOW && effective == LoadMode.FULL,
-            allowSnapshots = site?.snapshotPolicy != SnapshotPolicy.DENY,
+            allowSnapshots = site == null || site.snapshotPolicy == SnapshotPolicy.ALLOW,
             preferReaderExtraction = effective == LoadMode.TEXT,
             deferHeavyMedia = effective == LoadMode.BALANCED || effective == LoadMode.LITE || effective == LoadMode.TEXT,
         )
