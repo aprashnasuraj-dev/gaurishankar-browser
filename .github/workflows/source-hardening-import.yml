@@ -63,7 +63,7 @@ jobs:
           rm -f app/src/main/java/com/gaurishankar/browser/BrowserDataStore.java
           rm -f app/src/main/java/com/gaurishankar/browser/BrowserNavigation.java
           rm -f DELETE_PATHS.txt
-          rm -f .github/workflows/source-hardening-import.yml
+          rm -f .github/workflows/source-validation.yml
           find ci tests -type f -name '*.pyc' -delete || true
           find ci tests -type d -name '__pycache__' -prune -exec rm -rf {} + || true
           rm -rf node_modules package.json package-lock.json download.mjs Gaurishankar-Source-Hardening-2026-12-04.zip
