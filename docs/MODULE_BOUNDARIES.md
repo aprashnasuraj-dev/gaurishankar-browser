@@ -7,9 +7,9 @@ This repository contains a recovered Pantheon browser shell plus the Gaurishanka
 - `engine-gecko`: GeckoRuntime/GeckoSession ownership and engine event adapter only. No product storage or feature policy.
 - `feature-hud`: passive Android network/traffic observation plus conservative slow-cause classification. No automatic active probing.
 - `feature-modes`: Android network context plus Full/Balanced/Lite/Text policy resolution. No Gecko implementation dependency.
-- `data-local`: Room database, typed repositories, and atomic app-owned asset storage. No GeckoSession persistence.
-- `security`: Android Keystore AES-GCM and redaction/retention contracts. No custom cipher or password vault.
-- `webext-core`: strict, versioned, bounded validation for untrusted page messages. No product decisions.
+- `data-local`: Room database, typed repositories, authenticated-encrypted evidence-note persistence, private-tab persistence exclusion, and atomic app-owned asset storage. No GeckoSession objects cross the storage boundary.
+- `security`: Android Keystore AES-GCM, bounded key lifecycle, and conservative credential redaction/retention contracts. No custom cipher or password vault.
+- `webext-core`: strict, versioned, bounded validation for untrusted page messages, including exact numeric conversion and envelope/payload allowlists. No product decisions.
 
 ## Kernel/domain boundaries
 
@@ -28,4 +28,4 @@ They exist to make dependency direction reviewable before UI/runtime implementat
 
 ## Legacy shell boundary
 
-The recovered `app/src/main` and `app/src/prime` Pantheon code remains intact for provenance and later migration. It still contains legacy Gecko and HUD implementations used by the historical shell. New Gaurishankar source must target the module boundaries above; migration of legacy runtime wiring should be incremental and device-validated rather than rewritten blindly.
+The recovered `app/src/main` and `app/src/prime` Pantheon code remains intact for provenance and later migration. It still contains legacy Gecko and HUD implementations used by the historical shell. The app now obtains the Gecko runtime dependency through `engine-gecko`; new engine work belongs there, while the four inherited `app/src/prime` compatibility files remain a deliberate migration bridge. New Gaurishankar source must target the module boundaries above; migration of legacy runtime wiring should be incremental and device-validated rather than rewritten blindly.
