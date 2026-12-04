@@ -103,11 +103,26 @@ abstract class GaurishankarDatabase : RoomDatabase() {
 class RoomTabRepository(private val database: GaurishankarDatabase) {
     fun list(): List<TabState> = database.tabDao().list().map(TabEntity::toModel)
     fun get(id: String): TabState? = database.tabDao().get(id)?.toModel()
-    fun put(tab: TabState, position: Int) = database.tabDao().upsert(tab.toEntity(position))
+
+    /** Private tabs are process/session-only and are never persisted across restart. */
+    fun put(tab: TabState, position: Int) {
+        if (tab.kind == TabKind.PRIVATE) {
+            database.tabDao().deleteById(tab.id)
+            return
+        }
+        database.tabDao().upsert(tab.toEntity(position))
+    }
+
     fun delete(id: String): Boolean = database.tabDao().deleteById(id) > 0
+
     fun replaceAll(tabs: List<TabState>) = database.runInTransaction {
         database.tabDao().deleteAll()
-        database.tabDao().upsertAll(tabs.mapIndexed { index, tab -> tab.toEntity(index) })
+        database.tabDao().upsertAll(
+            tabs.asSequence()
+                .filter { it.kind != TabKind.PRIVATE }
+                .mapIndexed { index, tab -> tab.toEntity(index) }
+                .toList()
+        )
     }
 }
 
