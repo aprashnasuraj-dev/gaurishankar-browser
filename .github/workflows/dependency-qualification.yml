@@ -31,6 +31,8 @@ jobs:
           test -x "$SDKMANAGER"
           yes | "$SDKMANAGER" --licenses >/dev/null || true
           "$SDKMANAGER" "platforms;android-${ANDROID_PLATFORM}" "build-tools;${ANDROID_BUILD_TOOLS}" "platform-tools"
+      - name: Enforce architecture boundaries
+        run: python3 -m unittest tests/test_architecture_boundaries.py -v
       - name: Generate complete dependency locks and SHA-256 verification metadata
         run: |
           bash ci/bootstrap-gradle.sh             --init-script ci/dependency-locks.init.gradle             --init-script ci/resolve-dependency-graph.init.gradle             --write-locks             --write-verification-metadata sha256             resolveAllDependencyGraphs
@@ -80,3 +82,5 @@ jobs:
 # variantless-metadata-filter
 
 # official-kotlin-plugin-markers
+
+# architecture-boundary-gate
