@@ -14,6 +14,7 @@ class AndroidKeystoreKeyProvider(
     private val keyStore: KeyStore
         get() = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
 
+    @Synchronized
     override fun getOrCreateKeyAlias(purpose: String): String {
         val alias = aliasFor(purpose)
         if (keyStore.containsAlias(alias)) return alias
@@ -33,6 +34,7 @@ class AndroidKeystoreKeyProvider(
         return alias
     }
 
+    @Synchronized
     override fun deleteKey(alias: String): Boolean {
         if (!alias.startsWith("$namespace.")) return false
         val store = keyStore
@@ -71,6 +73,7 @@ class AndroidKeystoreAesGcm : AuthenticatedEncryption {
     override fun decrypt(payload: EncryptedPayload): ByteArray {
         require(payload.algorithm == ALGORITHM) { "Unsupported encrypted payload algorithm" }
         require(payload.nonce.size in 12..16) { "Invalid GCM nonce length" }
+        require(payload.ciphertext.size >= TAG_BITS / 8) { "Ciphertext is shorter than the GCM authentication tag" }
         val cipher = Cipher.getInstance(ALGORITHM)
         cipher.init(Cipher.DECRYPT_MODE, secretKey(payload.keyAlias), GCMParameterSpec(TAG_BITS, payload.nonce))
         if (payload.associatedData.isNotEmpty()) cipher.updateAAD(payload.associatedData)
