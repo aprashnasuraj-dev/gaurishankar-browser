@@ -22,6 +22,7 @@ sealed interface ParseResult {
 /** Strict JSON boundary used before page-provided data enters native feature modules. */
 object WebExtensionJsonCodec {
     fun parse(message: JSONObject, expectedTabId: String, expectedNavigationId: String): ParseResult {
+        if (message.length() > MAX_ENVELOPE_FIELDS) return ParseResult.Rejected("envelope too large")
         val type = runCatching { WebExtensionMessageType.valueOf(message.optString("type")) }.getOrNull()
             ?: return ParseResult.Rejected("unsupported type")
         val payloadJson = message.optJSONObject("payload") ?: return ParseResult.Rejected("payload missing")
@@ -35,16 +36,21 @@ object WebExtensionJsonCodec {
         )
         val validation = WebExtensionProtocol.validate(envelope, expectedTabId, expectedNavigationId)
         if (validation is ValidationResult.Invalid) return ParseResult.Rejected(validation.reason)
+
         val parsed = when (type) {
-            WebExtensionMessageType.NAVIGATION_TIMING -> ParsedWebExtensionMessage.NavigationTiming(
-                navigationMs = (payload["navigationMs"] as? Number)?.toLong() ?: 0L,
-                ttfbMs = (payload["ttfbMs"] as? Number)?.toLong(),
-                longTaskMs = (payload["longTaskMs"] as? Number)?.toLong() ?: 0L,
-            )
-            WebExtensionMessageType.RESOURCE_TIMING -> ParsedWebExtensionMessage.ResourceTiming(
-                resourceCount = (payload["resourceCount"] as Number).toInt(),
-                transferBytes = (payload["transferBytes"] as? Number)?.toLong(),
-            )
+            WebExtensionMessageType.NAVIGATION_TIMING -> {
+                val navigationMs = (payload["navigationMs"] as Number).toExactLongOrNull()
+                    ?: return ParseResult.Rejected("navigationMs is not integral")
+                val ttfbMs = (payload["ttfbMs"] as? Number)?.toExactLongOrNull()
+                val longTaskMs = (payload["longTaskMs"] as? Number)?.toExactLongOrNull() ?: 0L
+                ParsedWebExtensionMessage.NavigationTiming(navigationMs, ttfbMs, longTaskMs)
+            }
+            WebExtensionMessageType.RESOURCE_TIMING -> {
+                val resourceCount = (payload["resourceCount"] as Number).toExactLongOrNull()
+                    ?: return ParseResult.Rejected("resourceCount is not integral")
+                val transferBytes = (payload["transferBytes"] as? Number)?.toExactLongOrNull()
+                ParsedWebExtensionMessage.ResourceTiming(resourceCount.toInt(), transferBytes)
+            }
             WebExtensionMessageType.SELECTION, WebExtensionMessageType.OCR_TEXT ->
                 ParsedWebExtensionMessage.Text(type, payload["text"] as String)
         }
@@ -52,19 +58,24 @@ object WebExtensionJsonCodec {
     }
 
     private fun JSONObject.toPrimitiveMap(): Map<String, Any?>? {
-        if (length() > 64) return null
+        if (length() > MAX_PAYLOAD_FIELDS) return null
         val out = linkedMapOf<String, Any?>()
         val keys = keys()
         while (keys.hasNext()) {
             val key = keys.next()
-            if (key.length > 128) return null
+            if (key.length > MAX_KEY_CHARS) return null
             val value = opt(key)
             out[key] = when (value) {
                 JSONObject.NULL -> null
-                is String, is Number, is Boolean -> value
+                is String -> value.takeIf { it.length <= WebExtensionProtocol.MAX_TEXT_CHARS } ?: return null
+                is Number, is Boolean -> value
                 else -> return null
             }
         }
         return out
     }
+
+    private const val MAX_ENVELOPE_FIELDS = 8
+    private const val MAX_PAYLOAD_FIELDS = 16
+    private const val MAX_KEY_CHARS = 128
 }
