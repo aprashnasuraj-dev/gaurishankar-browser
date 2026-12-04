@@ -54,7 +54,12 @@ class AndroidHudSignalCollector(context: Context) {
         val delta = if (window.startRxBytes != null && endBytes != null && endBytes >= window.startRxBytes) {
             endBytes - window.startRxBytes
         } else null
-        val rateKbps = delta?.let { bytes -> (bytes * 8L / elapsed).coerceAtLeast(0L) }
+        // Zero bytes is "no meaningful transfer sample" (for example cache/local content), not 0 kbps.
+        // UID counters are app-wide, so this is a conservative observed-rate hint rather than a page-only meter.
+        val rateKbps = delta?.takeIf { it > 0L }?.let { bytes ->
+            val safeBits = bytes.coerceAtMost(Long.MAX_VALUE / 8L) * 8L
+            (safeBits / elapsed).coerceAtLeast(0L)
+        }
         val network = networkSnapshot()
         return HudSignals(
             navigationMs = navigationMs.coerceAtLeast(0L),
