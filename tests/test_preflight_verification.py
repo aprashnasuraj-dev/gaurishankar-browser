@@ -59,7 +59,8 @@ class VerificationMetadataTests(unittest.TestCase):
         self.assertTrue(any("unexpected" in x for x in self.check(metadata(component(artifact()), "urn:unrelated"))))
 
     def test_unrelated_checksum_not_counted(self):
-        xml = f'<verification-metadata xmlns="{NS}"><configuration><sha256 value="{VALID_HASH}"/></configuration><components>{component("<artifact name='a.jar'/>")}</components></verification-metadata>'
+        body = component('<artifact name="a.jar"/>')
+        xml = f'<verification-metadata xmlns="{NS}"><configuration><sha256 value="{VALID_HASH}"/></configuration><components>{body}</components></verification-metadata>'
         self.assertTrue(any("no SHA-256 checksums" in x for x in self.check(xml)))
 
     def test_no_artifacts(self):
