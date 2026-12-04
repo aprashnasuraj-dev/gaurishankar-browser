@@ -64,3 +64,5 @@ jobs:
           git push origin HEAD:main
 
 # resolver-scope-fix
+
+# strict-lock-compat-fix
