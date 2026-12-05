@@ -77,8 +77,11 @@ open class BrowserActivity : Activity(), BrowserEngineHost {
                     activeCoordinator.bindPantheonRouter(activeRouter)
                     val ring = activeRouter.start(lastUrl)
                     startupStatus.visibility = if (ring == ShieldRing.BEACON) View.VISIBLE else View.GONE
-                    if (ring == ShieldRing.BEACON) startupStatus.text = "Browser engines unavailable; Beacon remains active."
-                    notifyBrowserReady(ring.name.lowercase())
+                    if (ring == ShieldRing.BEACON) {
+                        startupStatus.text = "Browser engines unavailable; Beacon remains active."
+                        recoveryMessage.text = "No browsing engine is available. Restart Prime or try Echo."
+                        recoveryPanel.visibility = View.VISIBLE
+                    } else notifyBrowserReady(ring.name.lowercase())
                 }.onFailure { error ->
                     CrashRecorder.recordHandled(this, "hydra_initialization", error)
                     startupStatus.text = "Pantheon initialization failed. Open diagnostics."
@@ -91,6 +94,7 @@ open class BrowserActivity : Activity(), BrowserEngineHost {
     private fun bindViews() {
         browserFrame = findViewById(R.id.browserFrame)
         address = findViewById(R.id.addressField)
+        address.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
         progress = findViewById(R.id.pageProgress)
         backButton = findViewById(R.id.backButton)
         forwardButton = findViewById(R.id.forwardButton)
@@ -123,7 +127,9 @@ open class BrowserActivity : Activity(), BrowserEngineHost {
             text = "Use Echo"
             setOnClickListener {
                 recoveryPanel.visibility = View.GONE
-                router?.routeEcho(lastUrl, "Echo selected by user")
+                val ring = router?.routeEcho(lastUrl, "Echo selected by user")
+                if (ring == ShieldRing.ECHO) { startupStatus.visibility = View.GONE; notifyBrowserReady("echo") }
+                else recoveryPanel.visibility = View.VISIBLE
             }
         }
         findViewById<Button>(R.id.viewDiagnosticsButton).setOnClickListener { showDiagnostics() }
@@ -176,7 +182,15 @@ open class BrowserActivity : Activity(), BrowserEngineHost {
             return
         }
         lastUrl = target
-        router?.navigate(target)
+        address.clearFocus()
+        (getSystemService(Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)
+            ?.hideSoftInputFromWindow(address.windowToken, 0)
+        val activeRouter = router
+        if (activeRouter == null) {
+            Toast.makeText(this, "Browser is starting; address queued", Toast.LENGTH_SHORT).show()
+        } else if (activeRouter.active() == null) {
+            Toast.makeText(this, "Browser engine unavailable; retry from diagnostics", Toast.LENGTH_LONG).show()
+        } else activeRouter.navigate(target)
     }
 
     private fun normalizeInput(raw: String): String {
@@ -190,7 +204,7 @@ open class BrowserActivity : Activity(), BrowserEngineHost {
     override fun onEngineLocation(url: String) {
         runOnUiThread {
             lastUrl = url
-            address.setText(url)
+            if (!address.hasFocus()) address.setText(url)
         }
     }
 
@@ -210,6 +224,7 @@ open class BrowserActivity : Activity(), BrowserEngineHost {
             if (isFinishing || isDestroyed) return@runOnUiThread
             val file = CrashRecorder.recordHandled(this, "prime_runtime", error)
             val ring = router?.routeEcho(lastUrl, "Prime failed; Echo active") ?: ShieldRing.BEACON
+            if (ring == ShieldRing.ECHO) { startupStatus.visibility = View.GONE; notifyBrowserReady("echo") }
             recoveryMessage.text = "Prime failed: ${error.javaClass.simpleName}: ${error.message.orEmpty().take(180)}\nPantheon routed to ${ring.name}.\n${file.absolutePath}"
             recoveryPanel.visibility = View.VISIBLE
             findViewById<TextView>(R.id.alertBanner).apply {
@@ -253,6 +268,8 @@ open class BrowserActivity : Activity(), BrowserEngineHost {
             menu.add(0, 5, 4, "Diagnostics and protection")
             menu.add(0, 6, 5, "Pause and cool-off")
             menu.add(0, 7, 6, "Export incident evidence")
+            menu.add(0, 8, 7, "Show Pantheon HUD")
+            menu.add(0, 9, 8, "Passwords and autofill")
             setOnMenuItemClickListener { item ->
                 when (item.itemId) {
                     1 -> navigate(HOME_URL)
@@ -268,6 +285,8 @@ open class BrowserActivity : Activity(), BrowserEngineHost {
                     5 -> showDiagnostics()
                     6 -> coordinator?.pauseAndCoolOff("User selected Pause and cool-off")
                     7 -> exportIncident()
+                    8 -> hudManager?.showExpanded()
+                    9 -> showPasswordSettings(this@BrowserActivity)
                 }
                 true
             }

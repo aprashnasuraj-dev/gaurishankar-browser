@@ -18,8 +18,8 @@ android {
         applicationId = "com.gaurishankar.browser"
         minSdk = 26
         targetSdk = 35
-        versionCode = 26
-        versionName = "5.1.0-proofshield-rebuild"
+        versionCode = 27
+        versionName = "5.2.1-recovery-preview"
         ndk { abiFilters += "arm64-v8a" }
         vectorDrawables.useSupportLibrary = true
     }

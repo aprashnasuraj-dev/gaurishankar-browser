@@ -32,6 +32,7 @@ class FloatingNotifier(
     }
 
     fun clear() { queue.clear(); view.animate().cancel(); view.visibility = View.GONE; showing.set(false) }
+    fun dispose() { clear(); host.removeView(view) }
     fun queuedCount(): Int = queue.size
 
     private fun showNext() {

@@ -201,7 +201,7 @@ class ShieldCoordinator(context: Context) {
         scope.launch {
             serializedSystemMutation {
                 stateStore.setCapture(CaptureStatus.DEGRADED)
-                stateStore.alert("Prime observation unavailable; Hydra router is switching to Echo: ${reason.take(150)}")
+                stateStore.alert("Prime observation unavailable; browsing remains available with limited coverage: ${reason.take(150)}")
                 applyConfidence(ConfidenceComponent.SHIVA, 0.25f, "Prime observation unavailable")
             }
         }

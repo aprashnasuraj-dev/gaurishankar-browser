@@ -39,6 +39,7 @@ class BasicBrowserActivity : Activity(), BrowserEngineHost {
         setContentView(R.layout.activity_browser)
         frame = findViewById(R.id.browserFrame)
         address = findViewById(R.id.addressField)
+        address.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
         progress = findViewById(R.id.pageProgress)
         overlayHost = findViewById(R.id.pantheonOverlayHost)
         findViewById<TextView>(R.id.engineStartupStatus).text = "Starting Echo Shield…"
@@ -48,6 +49,7 @@ class BasicBrowserActivity : Activity(), BrowserEngineHost {
 
         ShieldRuntimeHolder.startAsync(applicationContext) { result ->
             runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
                 result.onSuccess { activeCoordinator ->
                     coordinator = activeCoordinator
                     activeCoordinator.setProtectionActionListener(::handleProtectionAction)
@@ -55,8 +57,11 @@ class BasicBrowserActivity : Activity(), BrowserEngineHost {
                     val beacon = BeaconMonitor(applicationContext, activeCoordinator)
                     router = ShieldRouter(activeCoordinator, primeFactory = { null }, echoFactory = { EchoEngine(frame, this, activeCoordinator) }, beacon = beacon)
                     activeCoordinator.bindPantheonRouter(requireNotNull(router))
-                    router?.routeEcho(lastUrl, "Echo active after Prime process failure")
-                    findViewById<TextView>(R.id.engineStartupStatus).visibility = View.GONE
+                    val ring = router?.routeEcho(lastUrl, "Echo active after Prime process failure")
+                    findViewById<TextView>(R.id.engineStartupStatus).apply {
+                        visibility = if (ring == ShieldRing.ECHO) View.GONE else View.VISIBLE
+                        if (ring != ShieldRing.ECHO) text = "Echo unavailable; Beacon monitoring only."
+                    }
                 }.onFailure { error ->
                     CrashRecorder.recordHandled(this, "echo_initialization", error)
                     findViewById<TextView>(R.id.engineStartupStatus).text = "Echo failed; Beacon unavailable."
@@ -112,10 +117,18 @@ class BasicBrowserActivity : Activity(), BrowserEngineHost {
             return
         }
         lastUrl = target
-        router?.navigate(target)
+        address.clearFocus()
+        (getSystemService(Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)
+            ?.hideSoftInputFromWindow(address.windowToken, 0)
+        val activeRouter = router
+        if (activeRouter == null) {
+            Toast.makeText(this, "Browser is starting; address queued", Toast.LENGTH_SHORT).show()
+        } else if (activeRouter.active() == null) {
+            Toast.makeText(this, "Browser engine unavailable; retry from diagnostics", Toast.LENGTH_LONG).show()
+        } else activeRouter.navigate(target)
     }
 
-    override fun onEngineLocation(url: String) { runOnUiThread { lastUrl = url; address.setText(url) } }
+    override fun onEngineLocation(url: String) { runOnUiThread { lastUrl = url; if (!address.hasFocus()) address.setText(url) } }
     override fun onEngineProgress(progress: Int, visible: Boolean) { runOnUiThread { this.progress.progress = progress; this.progress.visibility = if (visible) View.VISIBLE else View.GONE } }
     override fun onEngineFinding(message: String) = Unit
     override fun onPrimeFailure(error: Throwable) = Unit
@@ -134,6 +147,8 @@ class BasicBrowserActivity : Activity(), BrowserEngineHost {
             menu.add(0, 4, 3, "Diagnostics and protection")
             menu.add(0, 5, 4, "Pause and cool-off")
             menu.add(0, 6, 5, "Export incident evidence")
+            menu.add(0, 8, 7, "Show Pantheon HUD")
+            menu.add(0, 9, 8, "Passwords and autofill")
             setOnMenuItemClickListener { item ->
                 when (item.itemId) {
                     1 -> navigate(HOME_URL)
@@ -148,6 +163,8 @@ class BasicBrowserActivity : Activity(), BrowserEngineHost {
                     4 -> showDiagnostics()
                     5 -> coordinator?.pauseAndCoolOff("User selected Pause and cool-off")
                     6 -> exportIncident()
+                    8 -> hudManager?.showExpanded()
+                    9 -> showPasswordSettings(this@BasicBrowserActivity)
                 }
                 true
             }

@@ -48,10 +48,12 @@ class EchoEngine(
             setSupportMultipleWindows(false)
             if (android.os.Build.VERSION.SDK_INT >= 26) safeBrowsingEnabled = true
         }
+        created.importantForAutofill = android.view.View.IMPORTANT_FOR_AUTOFILL_YES
+        android.webkit.CookieManager.getInstance().setAcceptCookie(true)
         created.addJavascriptInterface(EchoJavascriptBridge(coordinator), BRIDGE_NAME)
         created.webViewClient = EchoClient()
         created.webChromeClient = EchoChromeClient()
-        frame.addView(created, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        frame.addView(created, 0, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         webView = created
         lastUrl = initialUrl
         created.loadUrl(initialUrl)
@@ -72,6 +74,7 @@ class EchoEngine(
                 view.removeAllViews()
                 if (view.parent === frame) frame.removeView(view)
                 view.destroy()
+                android.webkit.CookieManager.getInstance().flush()
             }
         }
         webView = null

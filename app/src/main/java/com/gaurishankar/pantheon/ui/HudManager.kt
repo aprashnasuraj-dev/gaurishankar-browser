@@ -24,14 +24,12 @@ import java.net.URI
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.abs
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.sample
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
@@ -57,7 +55,14 @@ class HudManager(
     private val cores: TextView = hud.findViewById(R.id.pantheonHudCores)
     private val metrics: TextView = hud.findViewById(R.id.pantheonHudMetrics)
     private val detail: TextView = hud.findViewById(R.id.pantheonHudDetail)
-    private val notifier = FloatingNotifier(host) { disable("notifier", it) }
+    private val notifier = FloatingNotifier(host) { reportFailure("notifier", it) }
+    private var renderFailed = false
+    private val boundsListener = View.OnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
+        if (right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop) {
+            applyMode()
+            hud.post { if (enabled.get()) restorePosition() }
+        }
+    }
     private val prefs = host.context.getSharedPreferences(PREFS, 0)
     private var job: Job? = null
     private var uiScope = CoroutineScope(SupervisorJob() + AndroidUiDispatcher)
@@ -75,33 +80,58 @@ class HudManager(
             gravity = android.view.Gravity.BOTTOM or android.view.Gravity.END
         })
         installHeaderInteraction()
+        host.addOnLayoutChangeListener(boundsListener)
+        hud.addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
+            if (right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop) restorePosition()
+        }
         applyMode()
-        host.post { restorePosition() }
+        host.post { if (enabled.get()) restorePosition() }
     }
 
-    @OptIn(FlowPreview::class)
     fun start() {
         job?.cancel()
         uiScope.cancel()
         uiScope = CoroutineScope(SupervisorJob() + AndroidUiDispatcher)
         job = uiScope.launch {
-            coordinator.stateStore.state.sample(1.seconds).distinctUntilChanged().collect {
-                if (!enabled.get()) return@collect
-                runCatching {
-                    render(coordinator.systemSnapshot(), Parvati.state.value)
-                    repeat(MAX_DRAIN_PER_TICK) {
-                        Parvati.pollNotification()?.let(notifier::enqueue) ?: return@repeat
-                    }
-                }.onFailure { disable("hud", it) }
+            // Render immediately, then refresh independent subsystem state and freshness at 1 Hz.
+            while (isActive && enabled.get()) {
+                renderSafely()
+                repeat(MAX_DRAIN_PER_TICK) { Parvati.pollNotification()?.let(notifier::enqueue) }
+                delay(1_000L)
             }
         }
     }
 
     fun stop() {
+        enabled.set(false)
+        host.removeOnLayoutChangeListener(boundsListener)
         job?.cancel()
         job = null
         uiScope.cancel()
-        notifier.clear()
+        notifier.dispose()
+        host.removeView(hud)
+    }
+
+    fun showExpanded() {
+        if (!enabled.get()) return
+        mode = Mode.EXPANDED
+        prefs.edit().putString(KEY_MODE, mode.name).apply()
+        applyMode()
+        renderSafely()
+    }
+
+    private fun renderSafely() {
+        runCatching { render(coordinator.systemSnapshot(), Parvati.state.value) }
+            .onSuccess { renderFailed = false }
+            .onFailure { error ->
+                if (!renderFailed) reportFailure("hud", error)
+                renderFailed = true
+                title.text = "Pantheon · HUD limited"
+                dimensions.text = "Status temporarily unavailable; retrying."
+                cores.text = ""
+                metrics.text = ""
+                detail.text = "No current assessment available."
+            }
     }
 
     private fun render(system: ShieldSystemSnapshot, pantheon: ShieldStateSnapshot) {
@@ -176,7 +206,6 @@ class HudManager(
             else -> "Dynamic coverage follows the active page automatically; no website registration is required."
         }
         title.setTextColor(0xFFFFFFFF.toInt())
-        applyMode()
     }
 
     private fun applyMode() {
@@ -200,10 +229,28 @@ class HudManager(
                 hud.setPadding(dp(14), dp(12), dp(14), dp(12))
             }
         }
-        hud.requestLayout()
+        val desiredWidth = when (mode) { Mode.BUBBLE -> dp(54); Mode.COMPACT -> dp(280); Mode.EXPANDED -> dp(320) }
+        (hud.layoutParams as FrameLayout.LayoutParams).let { params ->
+            params.width = if (host.width > 0) desiredWidth.coerceAtMost((host.width - dp(24)).coerceAtLeast(1)) else desiredWidth
+            hud.layoutParams = params
+        }
+        if (mode == Mode.EXPANDED && host.height > 0) {
+            expanded.layoutParams = expanded.layoutParams.apply { height = (host.height * 0.55f).toInt().coerceAtLeast(1) }
+        }
+        hud.post { if (enabled.get()) restorePosition() }
     }
 
     private fun installHeaderInteraction() {
+        title.setOnClickListener {
+            mode = when (mode) {
+                Mode.BUBBLE -> Mode.COMPACT
+                Mode.COMPACT -> Mode.EXPANDED
+                Mode.EXPANDED -> Mode.BUBBLE
+            }
+            prefs.edit().putString(KEY_MODE, mode.name).apply()
+            applyMode()
+            renderSafely()
+        }
         title.setOnTouchListener { _, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
@@ -227,15 +274,7 @@ class HudManager(
                     true
                 }
                 MotionEvent.ACTION_UP -> {
-                    if (dragged) persistPosition() else {
-                        mode = when (mode) {
-                            Mode.BUBBLE -> Mode.COMPACT
-                            Mode.COMPACT -> Mode.EXPANDED
-                            Mode.EXPANDED -> Mode.BUBBLE
-                        }
-                        prefs.edit().putString(KEY_MODE, mode.name).apply()
-                        applyMode()
-                    }
+                    if (dragged) persistPosition() else title.performClick()
                     true
                 }
                 MotionEvent.ACTION_CANCEL -> true
@@ -279,10 +318,7 @@ class HudManager(
         else -> "▲"
     }
 
-    private fun disable(component: String, error: Throwable) {
-        if (!enabled.compareAndSet(true, false)) return
-        hud.visibility = View.GONE
-        notifier.clear()
+    private fun reportFailure(component: String, error: Throwable) {
         ShieldDispatchers.analysisScope.launch { errorSink(component, error) }
     }
 

@@ -27,6 +27,9 @@ class PrimeEngine(
     private val configured = Collections.newSetFromMap(IdentityHashMap<GeckoSession, Boolean>())
     private val extensionStarted = AtomicBoolean(false)
     private val extensionResolved = AtomicBoolean(false)
+    private var destroyed = false
+    private val backHistory = IdentityHashMap<GeckoSession, Boolean>()
+    private val forwardHistory = IdentityHashMap<GeckoSession, Boolean>()
     private var lastUrl = "about:blank"
     private val handler = Handler(Looper.getMainLooper())
 
@@ -35,7 +38,10 @@ class PrimeEngine(
         return runCatching {
             coordinator.recordEngineStage("prime_view_create", "Creating GeckoView")
             EngineDiagnosticsRegistry.started(ring, stage, "Creating GeckoView")
-            val geckoView = GeckoView(frame.context)
+            val geckoView = GeckoView(frame.context).apply {
+                setAutofillEnabled(true)
+                importantForAutofill = android.view.View.IMPORTANT_FOR_AUTOFILL_YES
+            }
             EngineDiagnosticsRegistry.succeeded(ring, stage, "GeckoView created")
 
             stage = EngineStage.PRIME_RUNTIME_CREATE
@@ -58,7 +64,7 @@ class PrimeEngine(
 
             stage = EngineStage.PRIME_VIEW_ATTACH
             coordinator.recordEngineStage("prime_view_attach", "Attaching GeckoView")
-            frame.addView(geckoView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            frame.addView(geckoView, 0, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             view = geckoView
             attach(BrowserSessionHolder.current(activeRuntime))
             EngineDiagnosticsRegistry.succeeded(ring, stage, "GeckoView attached")
@@ -96,20 +102,32 @@ class PrimeEngine(
 
     override fun goBack(): Boolean {
         val session = current ?: return false
-        session.goBack()
+        if (backHistory[session] == true) { session.goBack(); return true }
+        val previous = BrowserSessionHolder.previousAfterClosingCurrent() ?: return false
+        configured.remove(session)
+        backHistory.remove(session)
+        forwardHistory.remove(session)
+        attach(previous)
         return true
     }
 
-    override fun goForward(): Boolean { current?.goForward(); return current != null }
+    override fun goForward(): Boolean {
+        val session = current ?: return false
+        if (forwardHistory[session] != true) return false
+        session.goForward()
+        return true
+    }
     override fun reload() { current?.reload() }
 
     override fun destroy() {
+        destroyed = true
         handler.removeCallbacksAndMessages(null)
         view?.let { geckoView ->
             runCatching { if (geckoView.session != null) geckoView.releaseSession() }
             if (geckoView.parent === frame) frame.removeView(geckoView)
         }
         current?.setFocused(false)
+        current?.setActive(false)
         view = null
         current = null
     }
@@ -118,6 +136,9 @@ class PrimeEngine(
         if (!configured.add(session)) return
         val activeRuntime = runtime ?: error("Prime runtime missing")
         session.setNavigationDelegate(object : GeckoSession.NavigationDelegate {
+            override fun onCanGoBack(session: GeckoSession, canGoBack: Boolean) { backHistory[session] = canGoBack }
+            override fun onCanGoForward(session: GeckoSession, canGoForward: Boolean) { forwardHistory[session] = canGoForward }
+
             override fun onLocationChange(
                 session: GeckoSession,
                 url: String?,
@@ -135,7 +156,7 @@ class PrimeEngine(
                 val child = BrowserSessionHolder.newChild(activeRuntime)
                 configure(child)
                 extension?.let { ShieldExtensionManager.bind(it, child, coordinator) }
-                handler.post { attach(child) }
+                handler.post { if (!destroyed) attach(child) }
                 return GeckoResult.fromValue(child)
             }
         })
@@ -154,17 +175,27 @@ class PrimeEngine(
         session.setContentDelegate(object : GeckoSession.ContentDelegate {
             override fun onTitleChange(session: GeckoSession, title: String?) = Unit
             override fun onCloseRequest(session: GeckoSession) {
-                BrowserSessionHolder.close(session)?.let { previous -> handler.post { attach(previous) } }
+                if (destroyed) return
+                val wasCurrent = session === current
+                BrowserSessionHolder.close(session)?.let { previous ->
+                    configured.remove(session)
+                    backHistory.remove(session)
+                    forwardHistory.remove(session)
+                    if (wasCurrent) handler.post { if (!destroyed) attach(previous) }
+                }
             }
             override fun onCrash(session: GeckoSession) {
-                host.onPrimeFailure(IllegalStateException("Gecko content process crashed"))
+                if (!destroyed && session === current) host.onPrimeFailure(IllegalStateException("Gecko content process crashed"))
             }
         })
     }
 
     private fun attach(session: GeckoSession) {
+        if (destroyed) return
+        configure(session)
         val geckoView = view ?: error("Prime GeckoView missing")
         if (geckoView.session != null) runCatching { geckoView.releaseSession() }
+        current?.setFocused(false)
         current?.setActive(false)
         current = session
         geckoView.setSession(session)
@@ -178,10 +209,11 @@ class PrimeEngine(
         EngineDiagnosticsRegistry.started(ring, EngineStage.PRIME_EXTENSION_INSTALL, "Installing Shield extension")
         coordinator.recordEngineStage("prime_extension_install", "Installing Shield extension")
         handler.postDelayed({
-            ShieldExtensionManager.ensureInstalled(activeRuntime) { result ->
+            if (destroyed) return@postDelayed
+            val callback: (Result<WebExtension>) -> Unit = { result ->
                 handler.post {
-                    if (!extensionResolved.compareAndSet(false, true)) return@post
-                    result.onSuccess { installed ->
+                    if (destroyed || !extensionResolved.compareAndSet(false, true)) return@post
+                    result.mapCatching { installed ->
                         extension = installed
                         BrowserSessionHolder.snapshot().forEach { session ->
                             configure(session)
@@ -192,18 +224,17 @@ class PrimeEngine(
                     }.onFailure { error ->
                         EngineDiagnosticsRegistry.failed(ring, EngineStage.PRIME_EXTENSION_INSTALL, error)
                         coordinator.markPrimeObservationUnavailable(error.message ?: "extension installation failed")
-                        host.onPrimeFailure(error)
                     }
                 }
             }
+            runCatching { ShieldExtensionManager.ensureInstalled(activeRuntime, callback) }
+                .onFailure { callback(Result.failure(it)) }
         }, 100L)
         handler.postDelayed({
-            if (extensionResolved.compareAndSet(false, true)) {
-                val error = IllegalStateException("Prime extension not ready within 650 ms")
-                EngineDiagnosticsRegistry.failed(ring, EngineStage.PRIME_EXTENSION_INSTALL, error)
-                coordinator.markPrimeObservationUnavailable(error.message.orEmpty())
-                host.onPrimeFailure(error)
+            // A late extension is a capture limitation, not a renderer failure. Accept late success.
+            if (!destroyed && !extensionResolved.get()) {
+                coordinator.markPrimeObservationUnavailable("Shield extension still initializing after 10 seconds")
             }
-        }, 650L)
+        }, 10_000L)
     }
 }

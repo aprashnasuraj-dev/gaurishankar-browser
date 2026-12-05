@@ -1,6 +1,5 @@
 package com.gaurishankar.pantheon
 
-import java.lang.ref.WeakReference
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -12,7 +11,8 @@ class ShieldRouter(
     private val echoFactory: () -> BrowserEngine,
     private val beacon: BeaconMonitor
 ) {
-    private var activeRef = WeakReference<BrowserEngine>(null)
+    // The router owns the active engine until an explicit switch or destroy.
+    private var activeEngine: BrowserEngine? = null
     private val routing = AtomicBoolean(false)
 
     fun start(initialUrl: String): ShieldRing {
@@ -21,7 +21,7 @@ class ShieldRouter(
     }
 
     fun routePrimeOrEcho(initialUrl: String): ShieldRing {
-        if (!routing.compareAndSet(false, true)) return activeRef.get()?.ring ?: ShieldRing.BEACON
+        if (!routing.compareAndSet(false, true)) return activeEngine?.ring ?: ShieldRing.BEACON
         EngineDiagnosticsRegistry.started(null, EngineStage.ROUTER_START, "Hydra routing started")
         coordinator.recordEngineStage("router_start", "Hydra routing started")
         try {
@@ -53,9 +53,11 @@ class ShieldRouter(
     }
 
     fun routeEcho(initialUrl: String, reason: String): ShieldRing {
-        if (!routing.compareAndSet(false, true)) return activeRef.get()?.ring ?: ShieldRing.BEACON
+        if (!routing.compareAndSet(false, true)) return activeEngine?.ring ?: ShieldRing.BEACON
         return try {
-            activeRef.get()?.destroy()
+            val previous = activeEngine
+            activeEngine = null
+            previous?.destroy()
             activateEcho(initialUrl, reason)
         } finally {
             routing.set(false)
@@ -79,32 +81,33 @@ class ShieldRouter(
             val error = started.exceptionOrNull() ?: IllegalStateException("Echo start returned failure without cause")
             EngineDiagnosticsRegistry.failed(ShieldRing.ECHO, EngineStage.ECHO_READY, error)
             coordinator.recordEngineFailure("echo_start", error)
+            echo.destroy()
         }
-        activeRef = WeakReference(null)
+        activeEngine = null
         EngineDiagnosticsRegistry.degraded(ShieldRing.BEACON, EngineStage.BEACON_READY, "Browser engines unavailable")
         coordinator.activateRing(ShieldRing.BEACON, "Browser engines unavailable; Beacon monitoring active")
         return ShieldRing.BEACON
     }
 
     private fun activate(engine: BrowserEngine, message: String): ShieldRing {
-        activeRef.get()?.takeIf { it !== engine }?.destroy()
-        activeRef = WeakReference(engine)
+        activeEngine?.takeIf { it !== engine }?.destroy()
+        activeEngine = engine
         coordinator.activateRing(engine.ring, message)
         return engine.ring
     }
 
-    fun active(): BrowserEngine? = activeRef.get()
-    fun navigate(url: String) = activeRef.get()?.navigate(url)
-    fun goBack(): Boolean = activeRef.get()?.goBack() == true
-    fun goForward(): Boolean = activeRef.get()?.goForward() == true
-    fun reload() = activeRef.get()?.reload()
+    fun active(): BrowserEngine? = activeEngine
+    fun navigate(url: String) = activeEngine?.navigate(url)
+    fun goBack(): Boolean = activeEngine?.goBack() == true
+    fun goForward(): Boolean = activeEngine?.goForward() == true
+    fun reload() = activeEngine?.reload()
     fun onTouchEvent(event: android.view.MotionEvent) {
         beacon.recordTouch(event)
-        activeRef.get()?.onTouchEvent(event)
+        activeEngine?.onTouchEvent(event)
     }
     fun destroy() {
-        activeRef.get()?.destroy()
-        activeRef.clear()
+        activeEngine?.destroy()
+        activeEngine = null
         beacon.stop()
     }
 }

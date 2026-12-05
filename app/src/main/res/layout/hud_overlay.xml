@@ -31,8 +31,12 @@
         android:textColor="#FFD0D5DD"
         android:textSize="13sp" />
 
-    <LinearLayout
+    <ScrollView
         android:id="@+id/pantheonHudExpanded"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fillViewport="false">
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical">
@@ -51,7 +55,6 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:maxLines="7"
             android:text="Evidence 0 · Chained 0 · Dropped 0\nRounds 0 · RTP learning"
             android:textColor="#FFD0D5DD"
             android:textSize="12sp" />
@@ -61,9 +64,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:maxLines="4"
             android:text="Waiting for browser evidence"
             android:textColor="#FFFFD6AE"
             android:textSize="12sp" />
     </LinearLayout>
+    </ScrollView>
 </LinearLayout>
