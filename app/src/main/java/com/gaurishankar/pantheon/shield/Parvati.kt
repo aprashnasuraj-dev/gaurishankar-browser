@@ -83,6 +83,14 @@ object Parvati {
         if (warning) notify(if (finding.severeLoss) NotificationSeverity.CRITICAL else NotificationSeverity.CAUTION, "Lakshmi sequence finding", "Loss streak ${finding.currentLossStreak}")
     }
 
+    @Synchronized fun onBonusTrigger(snapshot: BonusObservationSnapshot) {
+        notify(
+            NotificationSeverity.INFO,
+            "Bonus observation",
+            "#${snapshot.triggerCount} from ${snapshot.lastSource.ifBlank { "classified evidence" }}"
+        )
+    }
+
     @Synchronized fun onKrishna(finding: KrishnaFinding) {
         scores[PantheonCore.KRISHNA] = blend(scores.getValue(PantheonCore.KRISHNA), finding.quality)
         publishWithConfidence(atomic.get().copy(
