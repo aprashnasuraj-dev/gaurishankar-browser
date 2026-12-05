@@ -45,12 +45,14 @@ open class BrowserActivity : Activity(), BrowserEngineHost {
     private var router: ShieldRouter? = null
     private var beacon: BeaconMonitor? = null
     private var lastUrl = START_URL
+    private var desktopMode = false
     private var hudManager: HudManager? = null
     private var immersive = false
     private val readySignalSent = AtomicBoolean(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        desktopMode = SiteMode.read(this)
         CrashRecorder.stage(this, "hydra_activity_onCreate")
         setContentView(R.layout.activity_browser)
         bindViews()
@@ -71,7 +73,8 @@ open class BrowserActivity : Activity(), BrowserEngineHost {
                         coordinator = activeCoordinator,
                         primeFactory = { createPrimeReflectively(activeCoordinator) },
                         echoFactory = { EchoEngine(browserFrame, this, activeCoordinator) },
-                        beacon = activeBeacon
+                        beacon = activeBeacon,
+                        initialDesktopMode = desktopMode
                     )
                     router = activeRouter
                     activeCoordinator.bindPantheonRouter(activeRouter)
@@ -270,6 +273,7 @@ open class BrowserActivity : Activity(), BrowserEngineHost {
             menu.add(0, 7, 6, "Export incident evidence")
             menu.add(0, 8, 7, "Show Pantheon HUD")
             menu.add(0, 9, 8, "Passwords and autofill")
+            menu.add(0, 10, 9, "Desktop site").apply { isCheckable = true; isChecked = desktopMode }
             setOnMenuItemClickListener { item ->
                 when (item.itemId) {
                     1 -> navigate(HOME_URL)
@@ -287,10 +291,27 @@ open class BrowserActivity : Activity(), BrowserEngineHost {
                     7 -> exportIncident()
                     8 -> hudManager?.showExpanded()
                     9 -> showPasswordSettings(this@BrowserActivity)
+                    10 -> changeSiteMode(!desktopMode)
                 }
                 true
             }
             show()
+        }
+    }
+
+    private fun changeSiteMode(enabled: Boolean) {
+        runCatching { router?.setDesktopMode(enabled) }.onSuccess {
+            desktopMode = enabled
+            SiteMode.write(this, enabled)
+            Toast.makeText(this, if (enabled) "Desktop site enabled" else "Mobile site enabled", Toast.LENGTH_SHORT).show()
+        }.onFailure {
+            Toast.makeText(this, "Could not change site mode; retry after loading", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    override fun onPageLoadFailed() {
+        runOnUiThread {
+            if (!isFinishing && !isDestroyed) Toast.makeText(this, "Page could not load. Check connection and retry.", Toast.LENGTH_SHORT).show()
         }
     }
 

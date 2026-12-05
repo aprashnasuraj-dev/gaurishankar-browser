@@ -10,6 +10,7 @@ interface BrowserEngine {
     fun goBack(): Boolean
     fun goForward(): Boolean
     fun reload()
+    fun setDesktopMode(enabled: Boolean, reloadPage: Boolean = false)
     fun onTouchEvent(event: MotionEvent) = Unit
     fun destroy()
 }
@@ -18,5 +19,6 @@ interface BrowserEngineHost {
     fun onEngineLocation(url: String)
     fun onEngineProgress(progress: Int, visible: Boolean)
     fun onEngineFinding(message: String)
+    fun onPageLoadFailed() = Unit
     fun onPrimeFailure(error: Throwable)
 }

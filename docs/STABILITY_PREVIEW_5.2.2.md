@@ -1,0 +1,5 @@
+# 5.2.2 stability preview
+Base caab828e2651acb11f125536a1445c2c4b7df204.
+Desktop site is a global preference accessible in both shells. Prime uses Gecko user-agent and viewport settings; Echo uses actual WebView Chromium version and overview/zoom settings. Websites may ignore desktop UA or use other signals. Android provider manages autofill. No dependency hash changes or verification bypass.
+Device gate: test desktop/mobile switch on responsive and UA-dependent sites in both engines, fresh page and reload, popup, rotation, restart, fallback, offline, scroll/zoom, cookie persistence and user-approved autofill. Verify no data loss or POST resubmission without user confirmation. Preview release is debug-signed; never uninstall existing installation to bypass signing conflict.
+Prior build 47469404816 failed dependency verification on runner 2; runner 1 and independent qualification succeeded. Preserve strict verification and retain failure reports rather than accepting an unreviewed hash.

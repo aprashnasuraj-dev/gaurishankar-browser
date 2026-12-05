@@ -9,11 +9,20 @@ class ShieldRouter(
     private val coordinator: ShieldCoordinator,
     private val primeFactory: () -> BrowserEngine?,
     private val echoFactory: () -> BrowserEngine,
-    private val beacon: BeaconMonitor
+    private val beacon: BeaconMonitor,
+    initialDesktopMode: Boolean = false
 ) {
     // The router owns the active engine until an explicit switch or destroy.
     private var activeEngine: BrowserEngine? = null
     private val routing = AtomicBoolean(false)
+    var desktopMode: Boolean = initialDesktopMode
+        private set
+
+    fun setDesktopMode(enabled: Boolean) {
+        if (desktopMode == enabled) return
+        activeEngine?.setDesktopMode(enabled, reloadPage = true)
+        desktopMode = enabled
+    }
 
     fun start(initialUrl: String): ShieldRing {
         beacon.start()
@@ -34,7 +43,7 @@ class ShieldRouter(
             }
             if (prime != null) {
                 EngineDiagnosticsRegistry.succeeded(ShieldRing.PRIME, EngineStage.PRIME_FACTORY, "Prime engine object created")
-                val first = prime.start(initialUrl)
+                val first = runCatching { prime.setDesktopMode(desktopMode); prime.start(initialUrl).getOrThrow() }
                 if (first.isSuccess) {
                     EngineDiagnosticsRegistry.succeeded(ShieldRing.PRIME, EngineStage.PRIME_READY, "Prime engine started")
                     return activate(prime, "Prime Gecko engine active")
@@ -42,7 +51,7 @@ class ShieldRouter(
                 val error = first.exceptionOrNull() ?: IllegalStateException("Prime start returned failure without cause")
                 EngineDiagnosticsRegistry.failed(ShieldRing.PRIME, EngineStage.PRIME_READY, error, "Prime startup failed")
                 coordinator.recordEngineFailure("prime_start", error)
-                prime.destroy()
+                dispose(prime)
             }
             // GeckoRuntime is process-singleton state. A partial constructor failure must never be
             // retried in this process; Echo remains active and the UI can request a process restart.
@@ -57,7 +66,7 @@ class ShieldRouter(
         return try {
             val previous = activeEngine
             activeEngine = null
-            previous?.destroy()
+            previous?.let(::dispose)
             activateEcho(initialUrl, reason)
         } finally {
             routing.set(false)
@@ -73,7 +82,7 @@ class ShieldRouter(
             coordinator.recordEngineFailure("echo_factory", error)
         }
         if (echo != null) {
-            val started = echo.start(initialUrl)
+            val started = runCatching { echo.setDesktopMode(desktopMode); echo.start(initialUrl).getOrThrow() }
             if (started.isSuccess) {
                 EngineDiagnosticsRegistry.succeeded(ShieldRing.ECHO, EngineStage.ECHO_READY, "Echo engine started")
                 return activate(echo, reason)
@@ -81,7 +90,7 @@ class ShieldRouter(
             val error = started.exceptionOrNull() ?: IllegalStateException("Echo start returned failure without cause")
             EngineDiagnosticsRegistry.failed(ShieldRing.ECHO, EngineStage.ECHO_READY, error)
             coordinator.recordEngineFailure("echo_start", error)
-            echo.destroy()
+            dispose(echo)
         }
         activeEngine = null
         EngineDiagnosticsRegistry.degraded(ShieldRing.BEACON, EngineStage.BEACON_READY, "Browser engines unavailable")
@@ -90,7 +99,7 @@ class ShieldRouter(
     }
 
     private fun activate(engine: BrowserEngine, message: String): ShieldRing {
-        activeEngine?.takeIf { it !== engine }?.destroy()
+        activeEngine?.takeIf { it !== engine }?.let(::dispose)
         activeEngine = engine
         coordinator.activateRing(engine.ring, message)
         return engine.ring
@@ -105,9 +114,13 @@ class ShieldRouter(
         beacon.recordTouch(event)
         activeEngine?.onTouchEvent(event)
     }
+    private fun dispose(engine: BrowserEngine) {
+        runCatching { engine.destroy() }.onFailure { coordinator.recordEngineFailure("engine_destroy", it) }
+    }
     fun destroy() {
-        activeEngine?.destroy()
+        val previous = activeEngine
         activeEngine = null
+        previous?.let(::dispose)
         beacon.stop()
     }
 }

@@ -96,7 +96,9 @@ class HudManager(
             // Render immediately, then refresh independent subsystem state and freshness at 1 Hz.
             while (isActive && enabled.get()) {
                 renderSafely()
-                repeat(MAX_DRAIN_PER_TICK) { Parvati.pollNotification()?.let(notifier::enqueue) }
+                runCatching {
+                    repeat(MAX_DRAIN_PER_TICK) { Parvati.pollNotification()?.let(notifier::enqueue) }
+                }.onFailure { reportFailure("notifier", it) }
                 delay(1_000L)
             }
         }

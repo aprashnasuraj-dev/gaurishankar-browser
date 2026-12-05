@@ -10,6 +10,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoRuntime
 import org.mozilla.geckoview.GeckoSession
+import org.mozilla.geckoview.GeckoSessionSettings
 import org.mozilla.geckoview.GeckoView
 import org.mozilla.geckoview.WebExtension
 
@@ -28,6 +29,7 @@ class PrimeEngine(
     private val extensionStarted = AtomicBoolean(false)
     private val extensionResolved = AtomicBoolean(false)
     private var destroyed = false
+    private var desktopMode = false
     private val backHistory = IdentityHashMap<GeckoSession, Boolean>()
     private val forwardHistory = IdentityHashMap<GeckoSession, Boolean>()
     private var lastUrl = "about:blank"
@@ -89,10 +91,23 @@ class PrimeEngine(
                 root.loadUri(initialUrl)
             }
             EngineDiagnosticsRegistry.succeeded(ring, stage, "Initial navigation dispatched")
+            scheduleExtensionInstall()
         }.onFailure { error ->
             EngineDiagnosticsRegistry.failed(ring, stage, error, "Prime failed at ${stage.name}")
             coordinator.recordEngineFailure(stage.name.lowercase(), error)
         }
+    }
+
+    override fun setDesktopMode(enabled: Boolean, reloadPage: Boolean) {
+        if (desktopMode == enabled) return
+        desktopMode = enabled
+        BrowserSessionHolder.snapshot().forEach(::applySiteMode)
+        if (reloadPage && (lastUrl.startsWith("https://", true) || lastUrl.startsWith("http://", true))) current?.reload()
+    }
+
+    private fun applySiteMode(session: GeckoSession) {
+        session.settings.setUserAgentMode(if (desktopMode) GeckoSessionSettings.USER_AGENT_MODE_DESKTOP else GeckoSessionSettings.USER_AGENT_MODE_MOBILE)
+        session.settings.setViewportMode(if (desktopMode) GeckoSessionSettings.VIEWPORT_MODE_DESKTOP else GeckoSessionSettings.VIEWPORT_MODE_MOBILE)
     }
 
     override fun navigate(url: String) {
@@ -126,13 +141,22 @@ class PrimeEngine(
             runCatching { if (geckoView.session != null) geckoView.releaseSession() }
             if (geckoView.parent === frame) frame.removeView(geckoView)
         }
-        current?.setFocused(false)
-        current?.setActive(false)
+        runCatching { current?.setFocused(false) }
+        runCatching { current?.setActive(false) }
+        configured.forEach { session ->
+            runCatching { session.setNavigationDelegate(null) }
+            runCatching { session.setProgressDelegate(null) }
+            runCatching { session.setContentDelegate(null) }
+        }
+        configured.clear()
+        backHistory.clear()
+        forwardHistory.clear()
         view = null
         current = null
     }
 
     private fun configure(session: GeckoSession) {
+        applySiteMode(session)
         if (!configured.add(session)) return
         val activeRuntime = runtime ?: error("Prime runtime missing")
         session.setNavigationDelegate(object : GeckoSession.NavigationDelegate {
@@ -146,9 +170,11 @@ class PrimeEngine(
                 hasUserGesture: Boolean
             ) {
                 url?.let { resolved ->
-                    lastUrl = resolved
-                    coordinator.observeNavigation(resolved)
-                    if (session === current) host.onEngineLocation(resolved)
+                    if (!destroyed && session === current) {
+                        lastUrl = resolved
+                        coordinator.observeNavigation(resolved)
+                        host.onEngineLocation(resolved)
+                    }
                 }
             }
 
@@ -162,14 +188,20 @@ class PrimeEngine(
         })
         session.setProgressDelegate(object : GeckoSession.ProgressDelegate {
             override fun onPageStart(session: GeckoSession, url: String) {
-                if (session === current) host.onEngineProgress(5, true)
-                scheduleExtensionInstall()
+                if (!destroyed && session === current) {
+                    lastUrl = url
+                    host.onEngineProgress(5, true)
+                    scheduleExtensionInstall()
+                }
             }
             override fun onProgressChange(session: GeckoSession, progress: Int) {
-                if (session === current) host.onEngineProgress(progress.coerceIn(0, 100), progress < 100)
+                if (!destroyed && session === current) host.onEngineProgress(progress.coerceIn(0, 100), progress < 100)
             }
             override fun onPageStop(session: GeckoSession, success: Boolean) {
-                if (session === current) host.onEngineProgress(100, false)
+                if (!destroyed && session === current) {
+                    host.onEngineProgress(100, false)
+                    if (!success) host.onPageLoadFailed()
+                }
             }
         })
         session.setContentDelegate(object : GeckoSession.ContentDelegate {
@@ -186,6 +218,9 @@ class PrimeEngine(
             }
             override fun onCrash(session: GeckoSession) {
                 if (!destroyed && session === current) host.onPrimeFailure(IllegalStateException("Gecko content process crashed"))
+            }
+            override fun onKill(session: GeckoSession) {
+                if (!destroyed && session === current) host.onPrimeFailure(IllegalStateException("Gecko content process killed"))
             }
         })
     }

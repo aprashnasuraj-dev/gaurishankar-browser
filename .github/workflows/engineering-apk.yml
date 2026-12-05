@@ -68,7 +68,9 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: strict-source-${{ github.sha }}-${{ github.run_attempt }}-${{ matrix.runner }}
-          path: '**/build/test-results/**'
+          path: |
+            **/build/test-results/**
+            **/build/reports/dependency-verification/**
           if-no-files-found: ignore
           retention-days: 30
 
@@ -130,3 +132,28 @@ jobs:
             build-deliverables/*-native.json
           if-no-files-found: ignore
           retention-days: 30
+
+  publish-preview:
+    needs: [source-qualification, engineering-package]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/engineering/5.2.0-m0'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Verify exact packaged artifact and publish non-production preview
+        run: |
+          set -euo pipefail
+          gh run download "$GITHUB_RUN_ID" --name "gaurishankar-engineering-debug-$GITHUB_SHA-$GITHUB_RUN_ATTEMPT" --dir evidence
+          cd evidence
+          test "$(cat source-commit.txt)" = "$GITHUB_SHA"
+          sha256sum --strict -c SHA256SUMS.txt
+          jq -e '.passed == true' debug-native.json
+          tag="v5.2.2-preview-${GITHUB_SHA:0:8}"
+          mv debug.apk Gaurishankar-5.2.2-preview-arm64.apk
+          sha256sum Gaurishankar-5.2.2-preview-arm64.apk > SHA256SUMS.txt
+          gh release create "$tag" Gaurishankar-5.2.2-preview-arm64.apk SHA256SUMS.txt debug-native.json source-commit.txt --target "$GITHUB_SHA" --prerelease --latest=false --title "Gaurishankar 5.2.2 stability preview (${GITHUB_SHA:0:8})" --notes "Strict source and packaging checks passed. Debug signed ARM64 preview; device browsing, HUD, desktop mode and autofill still require runtime qualification."

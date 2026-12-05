@@ -17,6 +17,8 @@ class FloatingNotifier(
 ) {
     private val queue = ConcurrentLinkedQueue<NotificationEvent>()
     private val showing = AtomicBoolean(false)
+    private var disposed = false
+    private val hideTask = Runnable { if (!disposed) hideCurrent() }
     private val view: View = LayoutInflater.from(host.context).inflate(R.layout.notifier_layout, host, false)
     private val title: TextView = view.findViewById(R.id.notifierTitle)
     private val message: TextView = view.findViewById(R.id.notifierMessage)
@@ -26,17 +28,18 @@ class FloatingNotifier(
     }
 
     fun enqueue(event: NotificationEvent) {
+        if (disposed) return
         while (queue.size >= MAX_QUEUE) queue.poll()
         queue.offer(event)
         showNext()
     }
 
-    fun clear() { queue.clear(); view.animate().cancel(); view.visibility = View.GONE; showing.set(false) }
-    fun dispose() { clear(); host.removeView(view) }
+    fun clear() { queue.clear(); view.removeCallbacks(hideTask); view.animate().cancel(); view.visibility = View.GONE; showing.set(false) }
+    fun dispose() { disposed = true; clear(); host.removeView(view) }
     fun queuedCount(): Int = queue.size
 
     private fun showNext() {
-        if (!showing.compareAndSet(false, true)) return
+        if (disposed || !showing.compareAndSet(false, true)) return
         val event = queue.poll() ?: run { showing.set(false); return }
         runCatching {
             title.text = event.title
@@ -50,7 +53,7 @@ class FloatingNotifier(
             view.alpha = 0f
             view.translationY = -80f
             view.animate().alpha(1f).translationY(0f).setDuration(220L).withEndAction {
-                view.postDelayed({ hideCurrent() }, DISPLAY_MS)
+                if (!disposed) view.postDelayed(hideTask, DISPLAY_MS)
             }.start()
         }.onFailure { error -> showing.set(false); view.visibility = View.GONE; onFailure(error) }
     }

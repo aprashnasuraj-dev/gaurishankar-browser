@@ -28,6 +28,8 @@ class EchoEngine(
 ) : BrowserEngine {
     override val ring: ShieldRing = ShieldRing.ECHO
     private var webView: WebView? = null
+    private var desktopMode = false
+    private var mobileUserAgent = ""
     private val requestStarts = object : LinkedHashMap<String, Long>(64, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Long>?): Boolean = size > 64
     }
@@ -48,6 +50,9 @@ class EchoEngine(
             setSupportMultipleWindows(false)
             if (android.os.Build.VERSION.SDK_INT >= 26) safeBrowsingEnabled = true
         }
+        webView = created
+        mobileUserAgent = created.settings.userAgentString
+        applySiteMode(created)
         created.importantForAutofill = android.view.View.IMPORTANT_FOR_AUTOFILL_YES
         android.webkit.CookieManager.getInstance().setAcceptCookie(true)
         created.addJavascriptInterface(EchoJavascriptBridge(coordinator), BRIDGE_NAME)
@@ -59,15 +64,37 @@ class EchoEngine(
         created.loadUrl(initialUrl)
     }
 
+    override fun setDesktopMode(enabled: Boolean, reloadPage: Boolean) {
+        if (desktopMode == enabled) return
+        desktopMode = enabled
+        webView?.let { view ->
+            applySiteMode(view)
+            // WebView may itself reload when user agent changes. Do not dispatch a second reload.
+        }
+    }
+
+    private fun applySiteMode(view: WebView) {
+        val settings = view.settings
+        settings.useWideViewPort = true
+        settings.loadWithOverviewMode = desktopMode
+        settings.builtInZoomControls = true
+        settings.displayZoomControls = false
+        settings.userAgentString = if (desktopMode) SiteMode.desktopUserAgent(mobileUserAgent) else mobileUserAgent
+    }
+
     override fun navigate(url: String) { lastUrl = url; webView?.loadUrl(url) }
     override fun goBack(): Boolean = webView?.let { if (it.canGoBack()) { it.goBack(); true } else false } ?: false
     override fun goForward(): Boolean = webView?.let { if (it.canGoForward()) { it.goForward(); true } else false } ?: false
     override fun reload() { webView?.reload() }
 
     override fun destroy() {
-        webView?.let { view ->
+        val active = webView
+        webView = null
+        active?.let { view ->
             runCatching {
                 view.stopLoading()
+                view.webViewClient = WebViewClient()
+                view.webChromeClient = WebChromeClient()
                 view.removeJavascriptInterface(BRIDGE_NAME)
                 view.loadUrl("about:blank")
                 view.clearHistory()
@@ -128,7 +155,11 @@ class EchoEngine(
         }
 
         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
-            if (request.isForMainFrame) coordinator.observeEchoFailure("WebView load error ${error.errorCode}: ${error.description}")
+            if (request.isForMainFrame) {
+                coordinator.observeEchoFailure("WebView load error ${error.errorCode}: ${error.description}")
+                host.onEngineProgress(100, false)
+                host.onPageLoadFailed()
+            }
         }
 
         override fun onSafeBrowsingHit(

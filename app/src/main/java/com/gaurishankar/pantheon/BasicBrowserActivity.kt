@@ -31,10 +31,12 @@ class BasicBrowserActivity : Activity(), BrowserEngineHost {
     private var coordinator: ShieldCoordinator? = null
     private var router: ShieldRouter? = null
     private var lastUrl = START_URL
+    private var desktopMode = false
     private var hudManager: HudManager? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        desktopMode = SiteMode.read(this)
         CrashRecorder.stage(this, "echo_activity_onCreate")
         setContentView(R.layout.activity_browser)
         frame = findViewById(R.id.browserFrame)
@@ -55,9 +57,9 @@ class BasicBrowserActivity : Activity(), BrowserEngineHost {
                     activeCoordinator.setProtectionActionListener(::handleProtectionAction)
                     startHud(activeCoordinator)
                     val beacon = BeaconMonitor(applicationContext, activeCoordinator)
-                    router = ShieldRouter(activeCoordinator, primeFactory = { null }, echoFactory = { EchoEngine(frame, this, activeCoordinator) }, beacon = beacon)
+                    router = ShieldRouter(activeCoordinator, primeFactory = { null }, echoFactory = { EchoEngine(frame, this, activeCoordinator) }, beacon = beacon, initialDesktopMode = desktopMode)
                     activeCoordinator.bindPantheonRouter(requireNotNull(router))
-                    val ring = router?.routeEcho(lastUrl, "Echo active after Prime process failure")
+                    val ring = router?.start(lastUrl)
                     findViewById<TextView>(R.id.engineStartupStatus).apply {
                         visibility = if (ring == ShieldRing.ECHO) View.GONE else View.VISIBLE
                         if (ring != ShieldRing.ECHO) text = "Echo unavailable; Beacon monitoring only."
@@ -149,6 +151,7 @@ class BasicBrowserActivity : Activity(), BrowserEngineHost {
             menu.add(0, 6, 5, "Export incident evidence")
             menu.add(0, 8, 7, "Show Pantheon HUD")
             menu.add(0, 9, 8, "Passwords and autofill")
+            menu.add(0, 10, 9, "Desktop site").apply { isCheckable = true; isChecked = desktopMode }
             setOnMenuItemClickListener { item ->
                 when (item.itemId) {
                     1 -> navigate(HOME_URL)
@@ -165,10 +168,27 @@ class BasicBrowserActivity : Activity(), BrowserEngineHost {
                     6 -> exportIncident()
                     8 -> hudManager?.showExpanded()
                     9 -> showPasswordSettings(this@BasicBrowserActivity)
+                    10 -> changeSiteMode(!desktopMode)
                 }
                 true
             }
             show()
+        }
+    }
+
+    private fun changeSiteMode(enabled: Boolean) {
+        runCatching { router?.setDesktopMode(enabled) }.onSuccess {
+            desktopMode = enabled
+            SiteMode.write(this, enabled)
+            Toast.makeText(this, if (enabled) "Desktop site enabled" else "Mobile site enabled", Toast.LENGTH_SHORT).show()
+        }.onFailure {
+            Toast.makeText(this, "Could not change site mode; retry after loading", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    override fun onPageLoadFailed() {
+        runOnUiThread {
+            if (!isFinishing && !isDestroyed) Toast.makeText(this, "Page could not load. Check connection and retry.", Toast.LENGTH_SHORT).show()
         }
     }
 
