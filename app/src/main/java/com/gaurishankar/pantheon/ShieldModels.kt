@@ -5,7 +5,7 @@ import com.gaurishankar.pantheon.proofshield.ProofGrade
 
 enum class ModuleId { SHIVA, GANESHA, KRISHNA, ARJUNA }
 enum class ModuleHealth { LEARNING, ACTIVE, WARNING, CRITICAL }
-enum class CaptureStatus { INSTALLING, READY, DEGRADED }
+enum class CaptureStatus { DISABLED, INSTALLING, READY, DEGRADED }
 enum class ShieldRing { PRIME, ECHO, BEACON }
 enum class EngineHealth { STARTING, READY, DEGRADED, FAILED }
 enum class PageCoverage { NO_PAGE, ENGINE_ONLY, METADATA_ONLY, PARTIAL, FULL }
