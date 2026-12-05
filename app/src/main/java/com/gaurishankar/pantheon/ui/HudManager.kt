@@ -210,12 +210,14 @@ class HudManager(
             }
         }
         minimize.setOnClickListener {
-            mode = Mode.BUBBLE
+            mode = Mode.COMPACT
             prefs.edit().putString(KEY_MODE, mode.name).apply()
             applyMode()
         }
         close.setOnClickListener {
-            hud.visibility = View.GONE
+            mode = Mode.BUBBLE
+            prefs.edit().putString(KEY_MODE, mode.name).apply()
+            applyMode()
         }
     }
 
@@ -335,7 +337,8 @@ class HudManager(
         }
         metrics.text = buildString {
             append("Evidence ${bus.accepted} · Chained ${proof.chainedEvents} · Loss $transportLoss\n")
-            append("Notices pending ${notifier.queuedCount()} · Overflow ${notifier.overflowCount()}\n")\n            append("Bonus triggers ${bonus.triggerCount} · Active ${if (bonus.active) "yes" else "no"}\n")
+            append("Notices pending ${notifier.queuedCount()} · Overflow ${notifier.overflowCount()}\n")
+            append("Bonus triggers ${bonus.triggerCount} · Active ${if (bonus.active) "yes" else "no"}\n")
             append("Queues C/N/T ${ingress.queuedCritical}/${ingress.queuedNormal}/${ingress.queuedTelemetry} · High ${ingress.highWatermark}\n")
             append("Coverage ${root.pageCoverage.name} · Decoder ${root.decoderLevel.name} · Opaque ${root.opaquePayloads} · Gaps ${root.captureGaps}\n")
             append("Valid rounds ${root.completeRounds} · Partial ${root.partialRounds} · RTP ${root.observedRtp?.let { String.format(Locale.US, "%.2f%%", it) } ?: "hidden until 21 valid rounds"}\n")
