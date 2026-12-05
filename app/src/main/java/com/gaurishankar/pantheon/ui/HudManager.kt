@@ -7,6 +7,8 @@ import android.view.View
 import android.view.ViewConfiguration
 import android.widget.FrameLayout
 import android.widget.TextView
+import android.widget.Switch
+import com.gaurishankar.pantheon.BuildConfig
 import com.gaurishankar.pantheon.AndroidUiDispatcher
 import com.gaurishankar.pantheon.CaptureStatus
 import com.gaurishankar.pantheon.ModuleHealth
@@ -56,6 +58,7 @@ class HudManager(
     private val metrics: TextView = hud.findViewById(R.id.pantheonHudMetrics)
     private val detail: TextView = hud.findViewById(R.id.pantheonHudDetail)
     private val notifier = FloatingNotifier(host) { reportFailure("notifier", it) }
+    private val localBonus = LocalBonusObservation()
     private var renderFailed = false
     private val boundsListener = View.OnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
         if (right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop) {
@@ -80,6 +83,7 @@ class HudManager(
             gravity = android.view.Gravity.BOTTOM or android.view.Gravity.END
         })
         installHeaderInteraction()
+        installLocalBonusFixture()
         host.addOnLayoutChangeListener(boundsListener)
         hud.addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
             if (right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop) restorePosition()
@@ -106,6 +110,7 @@ class HudManager(
 
     fun stop() {
         enabled.set(false)
+        localBonus.configure(false)
         host.removeOnLayoutChangeListener(boundsListener)
         job?.cancel()
         job = null
@@ -120,6 +125,39 @@ class HudManager(
         prefs.edit().putString(KEY_MODE, mode.name).apply()
         applyMode()
         renderSafely()
+    }
+
+    private fun installLocalBonusFixture() {
+        if (!BuildConfig.DEBUG) return
+        val panel = hud.findViewById<View>(R.id.hudLocalBonusPanel)
+        val toggle = hud.findViewById<Switch>(R.id.hudLocalBonusEnabled)
+        val run = hud.findViewById<View>(R.id.hudLocalBonusRun)
+        val status = hud.findViewById<TextView>(R.id.hudLocalBonusStatus)
+        panel.visibility = View.VISIBLE
+        toggle.setOnCheckedChangeListener { _, checked ->
+            if (!enabled.get()) return@setOnCheckedChangeListener
+            localBonus.configure(checked)
+            run.isEnabled = checked
+            status.text = if (checked) "Local fixture enabled. No live game connection."
+                else "Local fixture OFF. No live game connection."
+        }
+        run.setOnClickListener {
+            if (!enabled.get() || !localBonus.snapshot().enabled) return@setOnClickListener
+            runCatching {
+                val session = localBonus.newSession().session
+                val start = LocalBonusObservation.Event(session, 1, 1, LocalBonusObservation.Kind.START)
+                check(localBonus.observe(start) == LocalBonusObservation.Result.STARTED)
+                check(localBonus.snapshot().activeBonusId == 1L)
+                check(localBonus.observe(start) == LocalBonusObservation.Result.IGNORED_ORDER)
+                check(localBonus.observe(start.copy(sequence = 2, kind = LocalBonusObservation.Kind.END)) == LocalBonusObservation.Result.ENDED)
+                check(localBonus.snapshot().activeBonusId == null && localBonus.snapshot().starts == 1L)
+                status.text = "Local test PASS: 1 start, 1 end, duplicate ignored. No live game connection."
+            }.onFailure {
+                localBonus.newSession()
+                status.text = "Local test FAILED. See diagnostics."
+                reportFailure("local_bonus_fixture", it)
+            }
+        }
     }
 
     private fun renderSafely() {
