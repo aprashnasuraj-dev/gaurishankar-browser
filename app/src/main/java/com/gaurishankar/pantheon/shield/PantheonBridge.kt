@@ -67,14 +67,26 @@ class PantheonBridge(
                         ?.let { guard(ShieldId.PARVATI) { Parvati.onChandra(it) } }
                 }
             }
-            "echo_outcome" -> guard(ShieldId.LAKSHMI) {
-                val explicitOutcome = when (event.outcomeClass.uppercase()) {
-                    "WIN" -> true
-                    "LOSS" -> false
-                    else -> null
+            "echo_outcome" -> {
+                val bonus = bonusHint(event)
+                val transition = BonusObservationHub.observeOutcome(
+                    bonus = bonus,
+                    source = "echo_outcome",
+                    timestampMs = event.timestampMs,
+                    detail = event.reason.ifBlank { if (bonus) "Bonus-classified outcome" else "Non-bonus outcome" }
+                )
+                if (transition == BonusObservationTransition.TRIGGERED) {
+                    guard(ShieldId.PARVATI) { Parvati.onBonusTrigger(BonusObservationHub.snapshot()) }
                 }
-                lakshmi.observe(null, null, explicitOutcome, bonusHint(event))
-            }?.let { it?.let { finding -> guard(ShieldId.PARVATI) { Parvati.onLakshmi(finding) } } }
+                guard(ShieldId.LAKSHMI) {
+                    val explicitOutcome = when (event.outcomeClass.uppercase()) {
+                        "WIN" -> true
+                        "LOSS" -> false
+                        else -> null
+                    }
+                    lakshmi.observe(null, null, explicitOutcome, bonus)
+                }?.let { it?.let { finding -> guard(ShieldId.PARVATI) { Parvati.onLakshmi(finding) } } }
+            }
             "echo_redirect_burst" -> guard(ShieldId.PARVATI) {
                 Parvati.quality(PantheonCore.INDRA, 0.42f, "Redirect burst: ${event.reason}")
             }
@@ -92,6 +104,15 @@ class PantheonBridge(
             fact.provenance.any { value ->
                 value.contains("bonus", ignoreCase = true) || value.contains("free_spin", ignoreCase = true)
             }
+        val transition = BonusObservationHub.observeOutcome(
+            bonus = bonus,
+            source = "financial_round",
+            timestampMs = System.currentTimeMillis(),
+            detail = if (bonus) "Bonus-classified complete round" else "Non-bonus complete round"
+        )
+        if (transition == BonusObservationTransition.TRIGGERED) {
+            guard(ShieldId.PARVATI) { Parvati.onBonusTrigger(BonusObservationHub.snapshot()) }
+        }
         guard(ShieldId.LAKSHMI) {
             lakshmi.observe(fact.bet, fact.win, null, bonus)
         }?.let { finding ->
@@ -106,6 +127,7 @@ class PantheonBridge(
 
 
     fun resetForPage() {
+        BonusObservationHub.resetPage()
         guard(ShieldId.CHANDRA) { chandra.reset() }
         guard(ShieldId.LAKSHMI) { lakshmi.reset() }
         listOf(ShieldId.CHANDRA, ShieldId.LAKSHMI).forEach(circuits::reset)
@@ -114,6 +136,7 @@ class PantheonBridge(
 
     fun resetForJourney(newJourneyId: String) {
         journeyId = newJourneyId
+        BonusObservationHub.resetJourney()
         guard(ShieldId.INDRA) { indra.reset() }
         guard(ShieldId.SURYA) { surya.reset() }
         guard(ShieldId.CHANDRA) { chandra.reset() }
