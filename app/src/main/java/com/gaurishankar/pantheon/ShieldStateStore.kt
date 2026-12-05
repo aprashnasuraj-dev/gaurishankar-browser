@@ -45,6 +45,7 @@ class ShieldStateStore(private val epochs: EvidenceEpochManager = EvidenceEpochM
         it.copy(
             captureStatus = status,
             pageCoverage = when {
+                status == CaptureStatus.DISABLED -> if (it.activeUrl.isBlank() || it.activeUrl == "about:blank") PageCoverage.NO_PAGE else PageCoverage.ENGINE_ONLY
                 status == CaptureStatus.READY && it.pageCoverage == PageCoverage.ENGINE_ONLY -> PageCoverage.METADATA_ONLY
                 status == CaptureStatus.DEGRADED && it.pageCoverage == PageCoverage.FULL -> PageCoverage.PARTIAL
                 else -> it.pageCoverage
@@ -53,7 +54,9 @@ class ShieldStateStore(private val epochs: EvidenceEpochManager = EvidenceEpochM
     }
 
     fun setRing(ring: ShieldRing, message: String) = update { current ->
-        val capture = when (ring) {
+        val capture = if (current.captureStatus == CaptureStatus.DISABLED) {
+            CaptureStatus.DISABLED
+        } else when (ring) {
             ShieldRing.PRIME -> CaptureStatus.INSTALLING
             ShieldRing.ECHO, ShieldRing.BEACON -> CaptureStatus.DEGRADED
         }
@@ -95,7 +98,8 @@ class ShieldStateStore(private val epochs: EvidenceEpochManager = EvidenceEpochM
             // Prime can provide full transport capture. Echo remains explicitly limited even when
             // its JavaScript bridge is alive because bootstrap traffic, binary frames and
             // cross-origin frames may be unavailable.
-            captureStatus = if (ring == ShieldRing.PRIME) CaptureStatus.READY else CaptureStatus.DEGRADED,
+            captureStatus = if (current.captureStatus == CaptureStatus.DISABLED) CaptureStatus.DISABLED
+                else if (ring == ShieldRing.PRIME) CaptureStatus.READY else CaptureStatus.DEGRADED,
             pageCoverage = if (current.activeUrl.isBlank() || current.activeUrl == "about:blank") PageCoverage.NO_PAGE else PageCoverage.METADATA_ONLY,
             engineHealth = EngineHealth.READY,
             engineStage = if (ring == ShieldRing.PRIME) "prime_capture_ready" else "echo_capture_limited",
