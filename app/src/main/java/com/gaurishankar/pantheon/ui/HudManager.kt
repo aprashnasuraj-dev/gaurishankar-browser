@@ -1,16 +1,20 @@
 package com.gaurishankar.pantheon.ui
 
 import android.app.Activity
+import android.app.AlertDialog
+import android.content.Intent
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.widget.FrameLayout
+import android.widget.Button
 import android.widget.TextView
 import android.widget.Switch
-import com.gaurishankar.pantheon.BuildConfig
 import com.gaurishankar.pantheon.AndroidUiDispatcher
 import com.gaurishankar.pantheon.CaptureStatus
+import com.gaurishankar.pantheon.DiagnosticsActivity
+import com.gaurishankar.pantheon.HudStudioActivity
 import com.gaurishankar.pantheon.ModuleHealth
 import com.gaurishankar.pantheon.OverallVerdict
 import com.gaurishankar.pantheon.PageCoverage
@@ -19,6 +23,7 @@ import com.gaurishankar.pantheon.ShieldCoordinator
 import com.gaurishankar.pantheon.ShieldDispatchers
 import com.gaurishankar.pantheon.ShieldSystemSnapshot
 import com.gaurishankar.pantheon.proofshield.ShieldId
+import com.gaurishankar.pantheon.shield.BonusObservationHub
 import com.gaurishankar.pantheon.shield.PantheonHealth
 import com.gaurishankar.pantheon.shield.Parvati
 import com.gaurishankar.pantheon.shield.ShieldStateSnapshot
@@ -57,9 +62,10 @@ class HudManager(
     private val cores: TextView = hud.findViewById(R.id.pantheonHudCores)
     private val metrics: TextView = hud.findViewById(R.id.pantheonHudMetrics)
     private val detail: TextView = hud.findViewById(R.id.pantheonHudDetail)
+    private val actionStatus: TextView = hud.findViewById(R.id.hudActionStatus)
     private val notifier = FloatingNotifier(host) { reportFailure("notifier", it) }
-    private val localBonus = LocalBonusObservation()
     private var renderFailed = false
+    private var mbteStatus = ""
     private val boundsListener = View.OnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
         if (right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop) {
             applyMode()
@@ -83,7 +89,7 @@ class HudManager(
             gravity = android.view.Gravity.BOTTOM or android.view.Gravity.END
         })
         installHeaderInteraction()
-        installLocalBonusFixture()
+        installActionControls()
         host.addOnLayoutChangeListener(boundsListener)
         hud.addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
             if (right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop) restorePosition()
@@ -110,7 +116,7 @@ class HudManager(
 
     fun stop() {
         enabled.set(false)
-        localBonus.configure(false)
+        BonusObservationHub.configure(false)
         host.removeOnLayoutChangeListener(boundsListener)
         job?.cancel()
         job = null
@@ -121,42 +127,137 @@ class HudManager(
 
     fun showExpanded() {
         if (!enabled.get()) return
+        hud.visibility = View.VISIBLE
         mode = Mode.EXPANDED
         prefs.edit().putString(KEY_MODE, mode.name).apply()
         applyMode()
         renderSafely()
     }
 
-    private fun installLocalBonusFixture() {
-        if (!BuildConfig.DEBUG) return
-        val panel = hud.findViewById<View>(R.id.hudLocalBonusPanel)
-        val toggle = hud.findViewById<Switch>(R.id.hudLocalBonusEnabled)
-        val run = hud.findViewById<View>(R.id.hudLocalBonusRun)
-        val status = hud.findViewById<TextView>(R.id.hudLocalBonusStatus)
-        panel.visibility = View.VISIBLE
-        toggle.setOnCheckedChangeListener { _, checked ->
+    private fun installActionControls() {
+        val liveCapture = hud.findViewById<Switch>(R.id.hudLiveCapture)
+        val bonusTriggers = hud.findViewById<Switch>(R.id.hudBonusTriggers)
+        val provider = hud.findViewById<Button>(R.id.hudProvider)
+        val mbte = hud.findViewById<Button>(R.id.hudMbte)
+        val studio = hud.findViewById<Button>(R.id.hudStudio)
+        val diagnostics = hud.findViewById<Button>(R.id.hudDiagnostics)
+        val minimize = hud.findViewById<Button>(R.id.pantheonHudMinimize)
+        val close = hud.findViewById<Button>(R.id.pantheonHudClose)
+
+        val captureEnabled = prefs.getBoolean(KEY_CAPTURE_ENABLED, true)
+        coordinator.setCaptureUserEnabled(captureEnabled)
+        liveCapture.isChecked = captureEnabled
+        liveCapture.setOnCheckedChangeListener { _, checked ->
             if (!enabled.get()) return@setOnCheckedChangeListener
-            localBonus.configure(checked)
-            run.isEnabled = checked
-            status.text = if (checked) "Local fixture enabled. No live game connection."
-                else "Local fixture OFF. No live game connection."
+            coordinator.setCaptureUserEnabled(checked)
+            prefs.edit().putBoolean(KEY_CAPTURE_ENABLED, checked).apply()
+            renderSafely()
         }
-        run.setOnClickListener {
-            if (!enabled.get() || !localBonus.snapshot().enabled) return@setOnClickListener
+
+        val bonusEnabled = prefs.getBoolean(KEY_BONUS_ENABLED, false)
+        BonusObservationHub.configure(bonusEnabled)
+        bonusTriggers.isChecked = bonusEnabled
+        bonusTriggers.setOnCheckedChangeListener { _, checked ->
+            if (!enabled.get()) return@setOnCheckedChangeListener
+            BonusObservationHub.configure(checked)
+            prefs.edit().putBoolean(KEY_BONUS_ENABLED, checked).apply()
+            renderSafely()
+        }
+
+        provider.setOnClickListener { showProvider() }
+        diagnostics.setOnClickListener {
             runCatching {
-                val session = localBonus.newSession().session
-                val start = LocalBonusObservation.Event(session, 1, 1, LocalBonusObservation.Kind.START)
-                check(localBonus.observe(start) == LocalBonusObservation.Result.STARTED)
-                check(localBonus.snapshot().activeBonusId == 1L)
-                check(localBonus.observe(start) == LocalBonusObservation.Result.IGNORED_ORDER)
-                check(localBonus.observe(start.copy(sequence = 2, kind = LocalBonusObservation.Kind.END)) == LocalBonusObservation.Result.ENDED)
-                check(localBonus.snapshot().activeBonusId == null && localBonus.snapshot().starts == 1L)
-                status.text = "Local test PASS: 1 start, 1 end, duplicate ignored. No live game connection."
+                activity.startActivity(Intent(activity, DiagnosticsActivity::class.java).apply {
+                    putExtra(DiagnosticsActivity.EXTRA_DIAGNOSTICS, studioSnapshot())
+                })
             }.onFailure {
-                localBonus.newSession()
-                status.text = "Local test FAILED. See diagnostics."
-                reportFailure("local_bonus_fixture", it)
+                mbteStatus = "Diagnostics failed: ${it.javaClass.simpleName}"
+                reportFailure("diagnostics", it)
+                renderSafely()
             }
+        }
+        studio.setOnClickListener {
+            runCatching {
+                activity.startActivity(Intent(activity, HudStudioActivity::class.java).apply {
+                    putExtra(HudStudioActivity.EXTRA_SNAPSHOT, studioSnapshot())
+                })
+            }.onFailure {
+                mbteStatus = "Studio failed: ${it.javaClass.simpleName}"
+                reportFailure("studio", it)
+                renderSafely()
+            }
+        }
+        mbte.setOnClickListener {
+            if (!mbte.isEnabled || !enabled.get()) return@setOnClickListener
+            mbte.isEnabled = false
+            mbte.text = "MBTE RUNNING"
+            mbteStatus = "MBTE running local model transitions…"
+            renderSafely()
+            ShieldDispatchers.analysisScope.launch {
+                val report = runCatching { HudMbteEngine.run() }
+                activity.runOnUiThread {
+                    if (!enabled.get() || activity.isFinishing || activity.isDestroyed) return@runOnUiThread
+                    mbte.isEnabled = true
+                    mbte.text = "START MBTE"
+                    report.onSuccess { result ->
+                        mbteStatus = result.summary() + " · " + String.format(Locale.US, "%.1f ms", result.durationNanos / 1_000_000.0)
+                    }.onFailure { error ->
+                        mbteStatus = "MBTE FAILED · ${error.javaClass.simpleName}"
+                        reportFailure("mbte", error)
+                    }
+                    renderSafely()
+                }
+            }
+        }
+        minimize.setOnClickListener {
+            mode = Mode.BUBBLE
+            prefs.edit().putString(KEY_MODE, mode.name).apply()
+            applyMode()
+        }
+        close.setOnClickListener {
+            hud.visibility = View.GONE
+        }
+    }
+
+    private fun showProvider() {
+        val root = coordinator.systemSnapshot().root
+        val message = buildString {
+            appendLine("Identity: ${root.providerIdentity}")
+            appendLine("Host: ${root.providerHost.ifBlank { "unknown" }}")
+            appendLine("Adapter: ${root.providerAdapterStatus}")
+            appendLine("Confidence: " + String.format(Locale.US, "%.0f%%", root.providerAdapterConfidence * 100f))
+            appendLine("Mapped fields: ${root.providerMappedFields}")
+            appendLine("Schema paths: ${root.providerSchemaPaths}")
+            appendLine("Validation gates: ${if (root.providerValidationGatesPassed) "passed" else "pending"}")
+            append("Financial interpretation: ${if (root.providerFinancialAnalysisSuspended) "suspended" else "enabled"}")
+        }
+        AlertDialog.Builder(activity)
+            .setTitle("Provider")
+            .setMessage(message)
+            .setPositiveButton("Close", null)
+            .show()
+    }
+
+    private fun studioSnapshot(): String {
+        val system = coordinator.systemSnapshot()
+        val root = system.root
+        val bonus = BonusObservationHub.snapshot()
+        val origin = runCatching {
+            val uri = URI(root.activeUrl)
+            val scheme = uri.scheme.orEmpty()
+            val host = uri.host.orEmpty()
+            if (scheme.isBlank() || host.isBlank()) "unavailable" else "$scheme://$host"
+        }.getOrDefault("unavailable")
+        return buildString {
+            appendLine("=== Pantheon Studio snapshot ===")
+            appendLine("Origin=$origin")
+            appendLine("Engine=${root.engineHealth}; ring=${root.ring}; capture=${root.captureStatus}; coverage=${root.pageCoverage}")
+            appendLine("Proof=${root.proofGrade}; verdict=${root.verdict}; evidence=${system.evidenceBus.accepted}")
+            appendLine("Rounds=${root.completeRounds}; partial=${root.partialRounds}; balance=${root.balanceUpdates}")
+            appendLine("Provider=${root.providerIdentity}; adapter=${root.providerAdapterStatus}; confidence=${root.providerAdapterConfidence}")
+            appendLine("Bonus enabled=${bonus.enabled}; active=${bonus.active}; triggers=${bonus.triggerCount}; source=${bonus.lastSource}")
+            appendLine("Ingress criticalRejected=${system.ingress.criticalRejected}; normalRejected=${system.ingress.normalRejected}; telemetryShed=${system.ingress.telemetryShed}")
+            appendLine("Snapshot consistent=${system.consistent}; revision=${system.revision}")
         }
     }
 
@@ -187,6 +288,7 @@ class HudManager(
         val captureIncomplete = transportLoss > 0 || root.captureGaps > 0 || missingCoverage > 0 || root.pageCoverage != PageCoverage.FULL
 
         val captureLabel = when {
+            root.captureStatus == CaptureStatus.DISABLED -> "OFF"
             root.pageCoverage == PageCoverage.FULL && !captureIncomplete -> "FULL"
             root.captureStatus == CaptureStatus.READY && root.pageCoverage.ordinal >= PageCoverage.METADATA_ONLY.ordinal -> "PARTIAL"
             root.captureStatus == CaptureStatus.DEGRADED -> "LIMITED"
@@ -215,6 +317,17 @@ class HudManager(
             Mode.EXPANDED -> "⚡ ProofShield · ${root.ring.name} · $hostLabel"
         }
         dimensions.text = "Engine ${root.engineHealth.name} · Capture $captureLabel\nIntegrity $integrityLabel · Proof $proofLabel · Risk $userRiskLabel"
+        val bonus = BonusObservationHub.snapshot()
+        val bonusLabel = when {
+            !bonus.enabled -> "Bonus OFF"
+            bonus.active -> "BONUS ACTIVE #${bonus.triggerCount}"
+            else -> "Bonus ready · ${bonus.triggerCount} seen"
+        }
+        actionStatus.text = buildString {
+            append("Capture $captureLabel · $bonusLabel")
+            if (bonus.lastSource.isNotBlank()) append(" · ${bonus.lastSource}")
+            if (mbteStatus.isNotBlank()) append("\n$mbteStatus")
+        }
         cores.text = buildString {
             append("Shiva ${rootDot(root.shiva, operational[ShieldId.SHIVA])}  Indra ${pantheonDot(pantheon.indra, operational[ShieldId.INDRA])}  Ganesha ${rootDot(root.ganesha, operational[ShieldId.GANESHA])}\n")
             append("Chandra ${pantheonDot(pantheon.chandra, operational[ShieldId.CHANDRA])}  Surya ${pantheonDot(pantheon.surya, operational[ShieldId.SURYA])}  Krishna ${rootDot(root.krishna, operational[ShieldId.KRISHNA])}\n")
@@ -222,7 +335,7 @@ class HudManager(
         }
         metrics.text = buildString {
             append("Evidence ${bus.accepted} · Chained ${proof.chainedEvents} · Loss $transportLoss\n")
-            append("Notices pending ${notifier.queuedCount()} · Overflow ${notifier.overflowCount()}\n")
+            append("Notices pending ${notifier.queuedCount()} · Overflow ${notifier.overflowCount()}\n")            append("Bonus triggers ${bonus.triggerCount} · Active ${if (bonus.active) "yes" else "no"}\n")
             append("Queues C/N/T ${ingress.queuedCritical}/${ingress.queuedNormal}/${ingress.queuedTelemetry} · High ${ingress.highWatermark}\n")
             append("Coverage ${root.pageCoverage.name} · Decoder ${root.decoderLevel.name} · Opaque ${root.opaquePayloads} · Gaps ${root.captureGaps}\n")
             append("Valid rounds ${root.completeRounds} · Partial ${root.partialRounds} · RTP ${root.observedRtp?.let { String.format(Locale.US, "%.2f%%", it) } ?: "hidden until 21 valid rounds"}\n")
@@ -371,5 +484,7 @@ class HudManager(
         const val KEY_MODE = "mode"
         const val KEY_X = "x_fraction"
         const val KEY_Y = "y_fraction"
+        const val KEY_CAPTURE_ENABLED = "capture_enabled"
+        const val KEY_BONUS_ENABLED = "bonus_enabled"
     }
 }
