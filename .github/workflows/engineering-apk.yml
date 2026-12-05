@@ -1,7 +1,7 @@
 name: Engineering APK (strict, non-production)
 on:
   push:
-    branches: ['engineering/5.2.0-m0']
+    branches: ['engineering/5.2.0-m0', 'engineering/v6-hud-hardening']
   workflow_dispatch:
 
 permissions:
@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   source-qualification:
-    if: github.ref == 'refs/heads/engineering/5.2.0-m0'
+    if: github.ref == 'refs/heads/engineering/5.2.0-m0' || github.ref == 'refs/heads/engineering/v6-hud-hardening'
     strategy:
       fail-fast: false
       matrix:
