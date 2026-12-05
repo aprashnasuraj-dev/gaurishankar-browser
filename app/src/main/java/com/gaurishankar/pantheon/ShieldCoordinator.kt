@@ -77,6 +77,7 @@ class ShieldCoordinator(context: Context) {
     private val ingress = ShieldEventIngress()
     private val globalCircuitBreaker = CircuitBreaker(1)
     private val resetInProgress = AtomicBoolean(false)
+    private val captureUserEnabled = AtomicBoolean(true)
     private val activeMutations = AtomicInteger(0)
     private val systemRevision = AtomicLong(0L)
     private val systemMutationMutex = Mutex()
@@ -455,6 +456,20 @@ class ShieldCoordinator(context: Context) {
     }
 
 
+    fun isCaptureUserEnabled(): Boolean = captureUserEnabled.get()
+
+    fun setCaptureUserEnabled(enabled: Boolean) {
+        val changed = captureUserEnabled.getAndSet(enabled) != enabled
+        if (!changed) return
+        val current = stateStore.snapshot()
+        val status = if (!enabled) CaptureStatus.DISABLED else when (current.ring) {
+            ShieldRing.PRIME -> if (current.pageCoverage.ordinal >= PageCoverage.METADATA_ONLY.ordinal) CaptureStatus.READY else CaptureStatus.INSTALLING
+            ShieldRing.ECHO, ShieldRing.BEACON -> CaptureStatus.DEGRADED
+        }
+        trackedSystemMutation { stateStore.setCapture(status) }
+        logger.recordSystem("User capture gate=" + if (enabled) "enabled" else "disabled")
+    }
+
     fun bindPantheonRouter(router: ShieldRouter) {
         trackedSystemMutation {
             pantheon.bindRouter(router) { reason ->
@@ -468,6 +483,7 @@ class ShieldCoordinator(context: Context) {
     }
 
     private fun enqueue(event: ShieldEvent): Boolean {
+        if (!captureUserEnabled.get() && event.type !in CAPTURE_CONTROL_EVENTS) return true
         val sanitized = ShieldEventSanitizer.sanitize(event)
         val accepted = ingress.offer(sanitized)
         val snapshot = ingress.snapshot()
@@ -931,6 +947,10 @@ class ShieldCoordinator(context: Context) {
     }
 
     private fun minProof(a: ProofGrade, b: ProofGrade): ProofGrade = if (a.ordinal <= b.ordinal) a else b
+
+    private companion object {
+        val CAPTURE_CONTROL_EVENTS = setOf("navigation", "engine_failure", "probe_ready", "echo_ready", "probe_error", "echo_failure")
+    }
 
     private fun JSONObject.optNullableDouble(name: String): Double? {
         if (!has(name) || isNull(name)) return null
