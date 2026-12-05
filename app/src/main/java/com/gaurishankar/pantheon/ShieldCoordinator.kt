@@ -948,16 +948,13 @@ class ShieldCoordinator(context: Context) {
 
     private fun minProof(a: ProofGrade, b: ProofGrade): ProofGrade = if (a.ordinal <= b.ordinal) a else b
 
-    private companion object {
-        val CAPTURE_CONTROL_EVENTS = setOf("navigation", "engine_failure", "probe_ready", "echo_ready", "probe_error", "echo_failure")
-    }
-
     private fun JSONObject.optNullableDouble(name: String): Double? {
         if (!has(name) || isNull(name)) return null
         return optDouble(name, Double.NaN).takeIf(Double::isFinite)
     }
 
     private companion object {
+        val CAPTURE_CONTROL_EVENTS = setOf("navigation", "engine_failure", "probe_ready", "echo_ready", "probe_error", "echo_failure")
         val CONFIG_ROLES = setOf(ResourceRole.BOOTSTRAP, ResourceRole.GAME_CONFIG, ResourceRole.PAYTABLE, ResourceRole.PROVIDER_MANIFEST)
     }
 }
