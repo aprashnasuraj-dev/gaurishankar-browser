@@ -41,6 +41,39 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
+        <LinearLayout
+            android:id="@+id/hudLocalBonusPanel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <Switch
+                android:id="@+id/hudLocalBonusEnabled"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:text="Bonus Triggers (local fixture)"
+                android:textColor="@color/white" />
+
+            <Button
+                android:id="@+id/hudLocalBonusRun"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:enabled="false"
+                android:text="Run local bonus self-test" />
+
+            <TextView
+                android:id="@+id/hudLocalBonusStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityLiveRegion="polite"
+                android:text="Local fixture OFF. No live game connection."
+                android:textColor="#FFD0D5DD"
+                android:textSize="13sp" />
+        </LinearLayout>
+
         <TextView
             android:id="@+id/pantheonHudCores"
             android:layout_width="match_parent"
