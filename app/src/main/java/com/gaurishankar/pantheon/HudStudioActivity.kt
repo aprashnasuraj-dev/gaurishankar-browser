@@ -8,7 +8,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 
-/** Read-only local evidence studio. No remote control or game action surface is exposed. */
+/** read-only local evidence studio. No remote control or game action surface is exposed. */
 class HudStudioActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
