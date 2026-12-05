@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/pantheonHud"
-    android:layout_width="300dp"
+    android:layout_width="320dp"
     android:layout_height="wrap_content"
     android:layout_gravity="bottom|end"
     android:layout_margin="12dp"
@@ -9,25 +9,54 @@
     android:clickable="false"
     android:focusable="false"
     android:orientation="vertical"
-    android:padding="14dp">
+    android:padding="12dp">
 
-    <TextView
-        android:id="@+id/pantheonHudTitle"
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:clickable="true"
-        android:focusable="true"
-        android:text="⚡ Pantheon ProofShield"
-        android:textColor="@color/white"
-        android:textSize="16sp"
-        android:textStyle="bold" />
+        android:layout_height="48dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/pantheonHudTitle"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:text="PANTHEON HUD"
+            android:textColor="@color/white"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/pantheonHudMinimize"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:contentDescription="Minimize Pantheon HUD"
+            android:minHeight="48dp"
+            android:minWidth="48dp"
+            android:text="−"
+            android:textSize="18sp" />
+
+        <Button
+            android:id="@+id/pantheonHudClose"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:contentDescription="Close Pantheon HUD panel"
+            android:minHeight="48dp"
+            android:minWidth="48dp"
+            android:text="×"
+            android:textSize="18sp" />
+    </LinearLayout>
 
     <TextView
         android:id="@+id/pantheonHudConfidence"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:text="Capture Learning · User Risk Normal\nIntegrity Observing · Proof P0"
+        android:layout_marginTop="2dp"
+        android:text="Engine starting · Capture learning"
         android:textColor="#FFD0D5DD"
         android:textSize="13sp" />
 
@@ -36,70 +65,118 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:fillViewport="false">
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical">
 
         <LinearLayout
-            android:id="@+id/hudLocalBonusPanel"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:visibility="gone">
+            android:orientation="vertical">
 
-            <Switch
-                android:id="@+id/hudLocalBonusEnabled"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:minHeight="48dp"
-                android:text="Bonus Triggers (local fixture)"
-                android:textColor="@color/white" />
+                android:orientation="horizontal">
 
-            <Button
-                android:id="@+id/hudLocalBonusRun"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="48dp"
-                android:enabled="false"
-                android:text="Run local bonus self-test" />
+                <Switch
+                    android:id="@+id/hudLiveCapture"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:minHeight="48dp"
+                    android:text="Live Capture"
+                    android:textColor="@color/white" />
+
+                <Switch
+                    android:id="@+id/hudBonusTriggers"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:minHeight="48dp"
+                    android:text="Bonus Triggers"
+                    android:textColor="@color/white" />
+            </LinearLayout>
 
             <TextView
-                android:id="@+id/hudLocalBonusStatus"
+                android:id="@+id/hudActionStatus"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:accessibilityLiveRegion="polite"
-                android:text="Local fixture OFF. No live game connection."
-                android:textColor="#FFD0D5DD"
+                android:text="Capture starting · Bonus triggers off"
+                android:textColor="#FFFFD6AE"
+                android:textSize="12sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/hudProvider"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_weight="1"
+                    android:text="PROVIDER"
+                    android:textSize="11sp" />
+
+                <Button
+                    android:id="@+id/hudMbte"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_weight="1"
+                    android:text="START MBTE"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/hudStudio"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_weight="1"
+                    android:text="STUDIO"
+                    android:textSize="11sp" />
+
+                <Button
+                    android:id="@+id/hudDiagnostics"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_weight="1"
+                    android:text="DIAGNOSTICS"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/pantheonHudCores"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="Shiva ◌  Indra ◌  Ganesha ◌
+Chandra ◌  Surya ◌  Krishna ◌
+Lakshmi ◌  Arjuna ◌  Parvati ◌"
+                android:textColor="@color/shield_green"
                 android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/pantheonHudMetrics"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="Evidence 0 · Chained 0 · Loss 0"
+                android:textColor="#FFD0D5DD"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/pantheonHudDetail"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="Waiting for browser evidence"
+                android:textColor="#FFFFD6AE"
+                android:textSize="12sp" />
         </LinearLayout>
-
-        <TextView
-            android:id="@+id/pantheonHudCores"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:text="Shiva ◌  Indra ◌  Ganesha ◌\nChandra ◌  Surya ◌  Krishna ◌\nLakshmi ◌  Arjuna ◌  Parvati ◌"
-            android:textColor="@color/shield_green"
-            android:textSize="13sp" />
-
-        <TextView
-            android:id="@+id/pantheonHudMetrics"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:text="Evidence 0 · Chained 0 · Dropped 0\nRounds 0 · RTP learning"
-            android:textColor="#FFD0D5DD"
-            android:textSize="12sp" />
-
-        <TextView
-            android:id="@+id/pantheonHudDetail"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:text="Waiting for browser evidence"
-            android:textColor="#FFFFD6AE"
-            android:textSize="12sp" />
-    </LinearLayout>
     </ScrollView>
 </LinearLayout>
