@@ -9,7 +9,7 @@ permissions:
 
 concurrency:
   group: engineering-apk-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.ref == 'refs/heads/engineering/v6-hud-hardening' }}
 
 jobs:
   source-qualification:
@@ -157,3 +157,56 @@ jobs:
           mv debug.apk Gaurishankar-5.2.2-preview-arm64.apk
           sha256sum Gaurishankar-5.2.2-preview-arm64.apk > SHA256SUMS.txt
           gh release create "$tag" Gaurishankar-5.2.2-preview-arm64.apk SHA256SUMS.txt debug-native.json source-commit.txt --target "$GITHUB_SHA" --prerelease --latest=false --title "Gaurishankar 5.2.2 stability preview (${GITHUB_SHA:0:8})" --notes "Strict source and packaging checks passed. Debug signed ARM64 preview; device browsing, HUD, desktop mode and autofill still require runtime qualification."
+
+
+  publish-v6:
+    needs: [source-qualification, engineering-package]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/engineering/v6-hud-hardening'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Verify exact V6 artifact and publish engineering release
+        run: |
+          set -euo pipefail
+          gh run download "$GITHUB_RUN_ID" --name "gaurishankar-engineering-debug-$GITHUB_SHA-$GITHUB_RUN_ATTEMPT" --dir evidence
+          cd evidence
+          test "$(cat source-commit.txt)" = "$GITHUB_SHA"
+          sha256sum --strict -c SHA256SUMS.txt
+          jq -e '.passed == true' debug-native.json
+          grep -Fq 'DEBUG-SIGNED ENGINEERING PREVIEW; NOT PRODUCTION QUALIFIED' release-status.txt
+
+          apk="Gaurishankar-6.0.0-v6-arm64-debug.apk"
+          mv debug.apk "$apk"
+          sha256sum "$apk" > SHA256SUMS-V6.txt
+          jq -n             --arg sourceCommit "$GITHUB_SHA"             --arg workflowRun "$GITHUB_RUN_ID"             --arg runAttempt "$GITHUB_RUN_ATTEMPT"             --arg qualification "strict source qualification + exact APK checksum/native validation; physical-device qualification pending"             '{version:"6.0.0", sourceCommit:$sourceCommit, workflowRun:$workflowRun, runAttempt:$runAttempt, qualification:$qualification, productionQualified:false}'             > V6-RELEASE-MANIFEST.json
+
+          cat > release-notes.md <<'EOF'
+          Gaurishankar V6 HUD engineering release.
+
+          Implemented:
+          - full Pantheon HUD control surface with minimize, close and menu reopen
+          - explicit Live Capture evidence-ingestion gate
+          - opt-in observational Bonus Triggers from classified Echo and reconstructed-round evidence
+          - Provider inspection, read-only Studio and structured Diagnostics
+          - local Model-Based Transition Test Engine (MBTE)
+          - priority-aware bounded notifications with overflow accounting
+          - V6 source-contract and unit-test coverage
+
+          Qualification:
+          - dual strict source-qualification jobs passed
+          - exact packaged APK checksum verified
+          - native APK validation passed
+          - debug-signed ARM64 engineering release
+          - physical-device runtime qualification remains pending
+
+          Bonus Triggers are observations only. They do not automate wagering, interact with a game, or predict a future result.
+          EOF
+
+          tag="v6.0.0-engineering-${GITHUB_SHA:0:8}"
+          gh release create "$tag"             "$apk" SHA256SUMS-V6.txt V6-RELEASE-MANIFEST.json debug-native.json source-commit.txt release-status.txt             --target "$GITHUB_SHA"             --prerelease             --latest=false             --title "Gaurishankar V6 HUD engineering release (${GITHUB_SHA:0:8})"             --notes-file release-notes.md
